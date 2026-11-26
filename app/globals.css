@@ -1,6 +1,6 @@
-@import "tailwindcss";
+/* @import "tailwindcss"; */
 
-:root {
+/* :root {
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -23,4 +23,88 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+} */
+
+.app-header {
+  background: #eeeeee;
+}
+
+.app-header-title {
+  padding: 1.5rem 1.5rem;
+}
+
+.comparator {
+  padding: 1.5rem 1.5rem;
+}
+
+.character-settings-list {
+  display: flex;
+  align-items: center;
+}
+
+.character-settings {
+  /* background: blue; */
+  padding: 1rem;
+  background: grey;
+  color: var(--text-color);
+  border-radius: 0.5rem;
+  width: 500px;
+  margin: 10px;
+  /* font-weight: 600; */
+
+  display: inline-block; 
+}
+
+.character-settings-add {
+  padding: 1rem;
+  background: grey;
+  color: var(--text-color);
+  border-radius: 0.5rem;
+  margin: 10px;
+  /* font-weight: 600; */
+
+  display: inline-block; 
+}
+
+.field {
+  position: relative;
+  width: '1000px'; 
+  border: '1px solid #ccc';
+}
+
+.field-settings {
+  position: absolute;
+}
+
+.field-background {
+  background: #f0f0f0;
+  left: '0';
+  /* width: '100%'; */
+}
+
+.field-background-floor{
+  background: lightgrey;
+  width: 100%;
+}
+
+.field-character {
+  position: absolute;
+}
+
+.field-character-image {
+  position: absolute;
+}
+
+.field-character-name {
+  padding: 10px;
+  text-align: center;
+}
+
+.field-character-height-line {
+  height: 1px;
+  background: red;
+}
+
+.field-character-height {
+  color: red;
 }
