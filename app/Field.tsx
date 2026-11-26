@@ -1,6 +1,6 @@
 "use client";
 
-import {createContext, useContext, useEffect, useState} from "react";
+import {createContext, useContext, useEffect, useRef, useState} from "react";
 
 import {emptyCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters.tsx"
 
@@ -116,13 +116,15 @@ export function CharacterSettings({id}) {
 }
 
 
-function FieldImage({id, x}) {
+function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositionChange: (id: number, x: number) => void}) {
 
   const {fieldHeightCM, fieldHeight, fieldFeetY} = useContext(FieldContext)
 
-  const {characters, setCharacters} = useContext(CharactersContext)
+  const {characters} = useContext(CharactersContext)
 
   const character = characters[id] || emptyCharacter;
+  const left = character.fieldX ?? 10 + x;
+  const dragStart = useRef<{pointerId: number; clientX: number; left: number} | null>(null);
 
   // const imageUrl = '/ych.png';
   const imageUrl = character.imageUrl;
@@ -141,8 +143,26 @@ function FieldImage({id, x}) {
   const height = imageHeightY * scale; // Height of the image scaled to character's height
   const width = imageHeightX * scale;
 
-  const xOffset = 10 + x;
   const yOffset = fieldHeight - y - height ; // Adjust Y coordinate to position the image correctly within the field
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStart.current = {pointerId: event.pointerId, clientX: event.clientX, left};
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    onPositionChange(id, Math.max(0, start.left + event.clientX - start.clientX));
+  };
+
+  const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStart.current?.pointerId === event.pointerId) {
+      dragStart.current = null;
+    }
+  };
 
   const nameYOffset = height;
   const heightLineYOffset = (imageHeightY - charHeadY) * scale;
@@ -155,9 +175,14 @@ function FieldImage({id, x}) {
   return (
     <div 
         className="field-character"
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
         style={{
                 position: 'absolute',
-                left: `${xOffset}px`,
+                left: `${left}px`,
                 top: `${yOffset}px`,
             }}
         >
@@ -167,6 +192,7 @@ function FieldImage({id, x}) {
             width={width}
             height={height}
             className="field-character-image"
+            draggable={false}
             
         ></img>
         <div 
@@ -208,7 +234,7 @@ function getDistance(p1, p2) {
 
 export function Field() {
 
-    const {characters} = useContext(CharactersContext);
+    const {characters, setCharacters} = useContext(CharactersContext);
 
     const [line, setLine] = useState([])
     const [lineLength, setLineLength] = useState(0)
@@ -226,6 +252,12 @@ export function Field() {
         const value = parseInt(e.target.value, 10);
         setFieldHeightCM(value)
     }
+
+    const onCharacterPositionChange = (id: number, fieldX: number) => {
+        const nextCharacters = [...characters];
+        nextCharacters[id] = {...nextCharacters[id], fieldX};
+        setCharacters(nextCharacters);
+    };
 
     const onClickField = (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -296,7 +328,7 @@ export function Field() {
 
                     return (
                         // <CharacterSettings key={index} id={index} />
-                        <FieldImage key={index} id={index} x={x}></FieldImage>
+                        <FieldImage key={index} id={index} x={x} onPositionChange={onCharacterPositionChange}></FieldImage>
         
                     )
                 })
@@ -309,7 +341,8 @@ export function Field() {
           left: 0,
           width: '100vw',
           height: '100vh',
-          zIndex: 99
+          zIndex: 99,
+          pointerEvents: 'none'
                 }}>
                 { line.length == 2 && (
                             <line 

@@ -4,7 +4,18 @@ import { randomUUID } from "crypto";
 import Image from "next/image";
 import {createContext, useContext, useEffect, useState} from "react";
 
-export const emptyCharacter = {
+export type Character = {
+  name: string;
+  heightCM: number;
+  imageUrl: string;
+  imageHeight: number;
+  imageWidth: number;
+  imageFeetY: number;
+  imageHeadY: number;
+  fieldX?: number;
+};
+
+export const emptyCharacter: Character = {
   name: "YCH",
   heightCM: 175,
   imageUrl: '/ych.png',
@@ -27,6 +38,6 @@ export const emptyField = {
 }
 
 
-export const CharactersContext = createContext({characters: [emptyCharacter], setCharacters: (e) => {}})
+export const CharactersContext = createContext<{characters: Character[]; setCharacters: (characters: Character[]) => void}>({characters: [emptyCharacter], setCharacters: () => {}})
 export const FieldContext = createContext(emptyField)
 export const SelectedCharacterContext = createContext({selectedCharacter: -1, setSelectedCharacter: (e) => {}})
