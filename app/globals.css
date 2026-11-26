@@ -53,6 +53,7 @@ body {
   /* font-weight: 600; */
 
   display: inline-block; 
+  z-index: 998;
 }
 
 .character-settings-add {
@@ -73,6 +74,7 @@ body {
 }
 
 .field-settings {
+  z-index: 998;
   position: absolute;
 }
 

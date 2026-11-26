@@ -3,20 +3,20 @@
 import Image from "next/image";
 import {createContext, useContext, useEffect, useState} from "react";
 
-import {emptyField, CharactersContext, SelectedCharacterContext, FieldContext, Comparator} from "./characters.tsx"
+import {emptyCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters.tsx"
+
+import {Comparator} from "./Comparator.tsx"
 
 
 export function Providers() {
-  const [characters, setCharacters] = useState([])
+  const [characters, setCharacters] = useState([emptyCharacter, emptyCharacter])
   const [selectedCharacter, setSelectedCharacter] = useState(-1)
 
   return  (
     <CharactersContext.Provider value={{characters, setCharacters}} >
       <SelectedCharacterContext.Provider value={{selectedCharacter, setSelectedCharacter}} >
         <FieldContext.Provider value={emptyField} >
-          {
-              Comparator()
-          }
+          <Comparator></Comparator>
         </FieldContext.Provider>
       </SelectedCharacterContext.Provider>
     </CharactersContext.Provider>
@@ -35,7 +35,7 @@ export default function Home() {
 
         </div>
       </div>
-        <Providers/>
+        <Providers> </Providers>
     </div>
   );
 }
