@@ -4,6 +4,41 @@ import {createContext, useContext, useEffect, useRef, useState} from "react";
 
 import {emptyCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters.tsx"
 
+async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new window.Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Could not load image"));
+    img.src = imageUrl;
+  });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalHeight;
+  canvas.height = image.naturalWidth;
+
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Could not create image canvas");
+  }
+
+  context.translate(canvas.width, 0);
+  context.rotate(Math.PI / 2);
+  context.drawImage(image, 0, 0);
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (value) => value ? resolve(value) : reject(new Error("Could not rotate image")),
+      "image/png",
+    );
+  });
+
+  return {
+    url: URL.createObjectURL(blob),
+    width: canvas.width,
+    height: canvas.height,
+  };
+}
+
 export function CharacterSettings({id}) {
 
   const {setSelectedCharacter} = useContext(SelectedCharacterContext);
@@ -11,6 +46,7 @@ export function CharacterSettings({id}) {
 
   const {characters, setCharacters} = useContext(CharactersContext);
   const character = characters[id] || emptyCharacter;
+  const [isRotating, setIsRotating] = useState(false);
 
 
   const updateCharacter = (patch) => {
@@ -43,33 +79,81 @@ export function CharacterSettings({id}) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Create temporary preview URL
     const previewUrl = URL.createObjectURL(file);
 
-    const img = new window.Image();
-    img.onload = () => {
+    void rotateImage90Clockwise(previewUrl).then((rotated) => {
+      URL.revokeObjectURL(previewUrl);
+
       const next = [...characters];
       const prev = next[id] || emptyCharacter;
 
-      // Освобождаем старый blob-url, если он был создан нами
       if (prev.imageUrl?.startsWith('blob:')) {
         URL.revokeObjectURL(prev.imageUrl);
       }
 
       next[id] = {
         ...prev,
-        imageUrl: previewUrl,
-        imageHeight: img.naturalHeight,
-        imageWidth: img.naturalWidth,
-        // Feet/Head по умолчанию — вся высота картинки.
-        // Если ноги/голова не совпадают с краями — нужен ручной кроп.
+        imageUrl: rotated.url,
+        imageHeight: rotated.height,
+        imageWidth: rotated.width,
         imageFeetY: 0,
-        imageHeadY: img.naturalHeight,
+        imageHeadY: rotated.height,
       };
 
       setCharacters([...next]);
-    };
-    img.src = previewUrl;
+    }).catch(() => {
+      const img = new window.Image();
+      img.onload = () => {
+        const next = [...characters];
+        const prev = next[id] || emptyCharacter;
+
+        if (prev.imageUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(prev.imageUrl);
+        }
+
+        next[id] = {
+          ...prev,
+          imageUrl: previewUrl,
+          imageHeight: img.naturalHeight,
+          imageWidth: img.naturalWidth,
+          imageFeetY: 0,
+          imageHeadY: img.naturalHeight,
+        };
+
+        setCharacters([...next]);
+      };
+      img.src = previewUrl;
+    });
+  };
+
+  const rotateCharacterImage = async () => {
+    if (isRotating) return;
+    setIsRotating(true);
+
+    try {
+      const rotated = await rotateImage90Clockwise(character.imageUrl);
+      const next = [...characters];
+      const prev = next[id] || emptyCharacter;
+
+      if (prev.imageUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(prev.imageUrl);
+      }
+
+      next[id] = {
+        ...prev,
+        imageUrl: rotated.url,
+        imageHeight: rotated.height,
+        imageWidth: rotated.width,
+        imageFeetY: 0,
+        imageHeadY: rotated.height,
+      };
+
+      setCharacters([...next]);
+    } catch (error) {
+      console.error("Could not rotate image", error);
+    } finally {
+      setIsRotating(false);
+    }
   };
 
   const resetCharacter = () => {
@@ -102,6 +186,9 @@ export function CharacterSettings({id}) {
               />
               mirror image
             </label>
+            <button type="button" onClick={() => void rotateCharacterImage()} disabled={isRotating}>
+              rotate 90
+            </button>
         </div>
         <div className="character-settings-height">
              height:
