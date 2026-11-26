@@ -12,10 +12,13 @@ export function Providers() {
   const [characters, setCharacters] = useState([emptyCharacter, emptyCharacter])
   const [selectedCharacter, setSelectedCharacter] = useState(-1)
 
+  const [fieldHeightCM, setFieldHeightCM] = useState(250)
+
+
   return  (
     <CharactersContext.Provider value={{characters, setCharacters}} >
       <SelectedCharacterContext.Provider value={{selectedCharacter, setSelectedCharacter}} >
-        <FieldContext.Provider value={emptyField} >
+        <FieldContext.Provider value={{...emptyField, ...{fieldHeightCM: fieldHeightCM, setFieldHeightCM: setFieldHeightCM}}} >
           <Comparator></Comparator>
         </FieldContext.Provider>
       </SelectedCharacterContext.Provider>

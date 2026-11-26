@@ -55,8 +55,6 @@ export function Picker() {
         } else {
             updateCharacter({ imageFeetY: Math.round(y / scale) });
         }
-
-        console.log({ x, y });
     }
 
     const headOffset = (character.imageHeight - character.imageHeadY) * scale;

@@ -23,7 +23,6 @@ export function Comparator() {
             <div className="character-settings-list">
                 {
                     characters.map((e, index) => {
-                        console.log(e, index)
                         return (
                             <CharacterSettings key={index} id={index}>  </CharacterSettings>
                         )

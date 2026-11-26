@@ -82,14 +82,13 @@ export function CharacterSettings({id}) {
 
   const selectCharacter = () => {
     setSelectedCharacter(id);
-    console.log('Selected character:', id, characters[id]);
   };
   
   return (
     <div className="character-settings">
         <div className="character-settings-header">
             name:
-            <input type="text" value={character.name}/>
+            <input type="text"/>
             <button onClick={resetCharacter}>reset</button>
         </div>
         <div className="character-settings-img">
@@ -202,68 +201,157 @@ function FieldImage({id, x}) {
 }
 
 
+function getDistance(p1, p2) {
+  return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+}
+
 
 export function Field() {
 
     const {characters} = useContext(CharactersContext);
 
+    const [line, setLine] = useState([])
+    const [lineLength, setLineLength] = useState(0)
 
-    const {fieldHeightCM, fieldHeight, fieldFeetY, fieldDistance} = useContext(FieldContext)
+
+
+    const {fieldHeightCM, fieldHeight, fieldFeetY, fieldDistance, setFieldHeightCM} = useContext(FieldContext)
 
     const pxPer10cm = (10 / fieldHeightCM) * fieldHeight;
     const pxPer100cm = (100 / fieldHeightCM) * fieldHeight;
 
-    return (
-        <div className="field" style={{height: `${fieldHeight+fieldFeetY}px`}}>
-            <div className="field-settings">
-                <input type="number"></input>
-            </div>
+    const isLine = line.length > 0
 
-        <div className="field-background"
-            style={{ bottom: `${fieldFeetY}px`, height: `${fieldHeight}px`,
-            backgroundImage: `
-                repeating-linear-gradient(
-                to top,
-                transparent 0,
-                transparent ${pxPer10cm - 1}px,
-                rgba(0,0,0,0.15) ${pxPer10cm - 1}px,
-                rgba(0,0,0,0.15) ${pxPer10cm}px
-                ),
-                repeating-linear-gradient(
-                to top,
-                transparent 0,
-                transparent ${pxPer100cm - 1}px,
-                rgba(0,0,0,0.45) ${pxPer100cm - 1}px,
-                rgba(0,0,0,0.45) ${pxPer100cm}px
-                )
-            `, }}>
-        </div>
-        <div
-            className="field-background-floor"
-            style={{
-                height: fieldFeetY
-            }}>
-        </div>
+    const onChangeFieldHeightCM = (e) => {
+        const value = parseInt(e.target.value, 10);
+        setFieldHeightCM(value)
+    }
 
-        {
-            characters.map((e, index) => {
-                console.log(e, index)
+    const onClickField = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
 
-                const x = 10 + fieldDistance * index
+        // Координаты клика в пикселях от левого верхнего угла картинки
+        const x = Math.round(e.clientX - rect.left);
+        const y = Math.round(e.clientY - rect.top);
 
-                return (
-                    // <CharacterSettings key={index} id={index} />
-                    <FieldImage key={index} id={index} x={x}></FieldImage>
-    
-                )
-            })
-        }
+        console.log(x, y, line)
 
         
-        {/* <FieldImage id={0} x={10} />
-    
-        <FieldImage id={1} x={300} /> */}
-    
+
+        if (line.length > 1) {
+            setLine([]);
+        } else {
+            setLine([...line, {x: x, y: y}]);
+
+            console.log(line)
+
+            if (line.length > 0) {
+                setLineLength(getDistance(line[0], {x:x, y:y}))
+            }
+
+        }
+
+    }
+
+    return (
+        <div 
+            className="field" 
+            style={{height: `${fieldHeight+fieldFeetY}px`}}
+            onClick={onClickField}
+        >
+            <div className="field-settings">
+                <input type="number" value={fieldHeightCM} onChange={onChangeFieldHeightCM}></input>
+            </div>
+
+            <div className="field-background"
+                style={{ bottom: `${fieldFeetY}px`, height: `${fieldHeight}px`,
+                backgroundImage: `
+                    repeating-linear-gradient(
+                    to top,
+                    transparent 0,
+                    transparent ${pxPer10cm - 1}px,
+                    rgba(0,0,0,0.15) ${pxPer10cm - 1}px,
+                    rgba(0,0,0,0.15) ${pxPer10cm}px
+                    ),
+                    repeating-linear-gradient(
+                    to top,
+                    transparent 0,
+                    transparent ${pxPer100cm - 1}px,
+                    rgba(0,0,0,0.45) ${pxPer100cm - 1}px,
+                    rgba(0,0,0,0.45) ${pxPer100cm}px
+                    )
+                `, }}>
+            </div>
+            <div
+                className="field-background-floor"
+                style={{
+                    height: fieldFeetY
+                }}>
+            </div>
+
+            {
+                characters.map((e, index) => {
+
+                    const x = 10 + fieldDistance * index
+
+                    return (
+                        // <CharacterSettings key={index} id={index} />
+                        <FieldImage key={index} id={index} x={x}></FieldImage>
+        
+                    )
+                })
+            }
+
+            <svg
+                style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          zIndex: 99
+                }}>
+                { line.length == 2 && (
+                            <line 
+                                x1={line[0].x} 
+                                y1={line[0].y} 
+                                x2={line[1].x} 
+                                y2={line[1].y}
+                                stroke="#ff3b30"
+                                strokeWidth="2"
+                            >
+
+                            </line>
+
+                        )
+                }
+                {
+                line.map((p, index) => {
+                        return (
+                                <circle key={index}
+                                    cx={p.x}
+                                    cy={p.y}
+                                    r={3}
+                                    fill="#007aff"
+                                    stroke="#ffffff"
+                                    strokeWidth="2"
+                                    
+                                />
+                        )
+                    })
+                }
+            </svg>
+            
+
+            <div className="field-line-length">
+                {lineLength / fieldHeight * fieldHeightCM} cm
+            </div>
+
+            
+            {/* <FieldImage id={0} x={10} />
+        
+            <FieldImage id={1} x={300} /> */}
+        
 
         </div>
     )
