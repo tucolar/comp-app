@@ -41,7 +41,7 @@ export const emptyField = {
   fieldHeight: 500,
   fieldFeetY: 50,
   fieldDistance: 250,
-  setFieldHeightCM: () => {}
+  setFieldHeightCM: (value: number) => {}
 }
 
 
