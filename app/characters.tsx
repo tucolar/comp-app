@@ -89,6 +89,10 @@ function CharacterSettings({id}) {
     img.src = previewUrl;
   };
 
+  const resetCharacter = () => {
+
+  }
+
   const selectCharacter = () => {
     setSelectedCharacter(id);
     console.log('Selected character:', id, characters[id]);
@@ -99,7 +103,7 @@ function CharacterSettings({id}) {
         <div className="character-settings-header">
             name:
             <input type="text" value={character.name} onChange={onChangeHeadY}/>
-            <button onClick={selectCharacter}>reset</button>
+            <button onClick={resetCharacter}>reset</button>
         </div>
         <div className="character-settings-img">
             img:
@@ -260,6 +264,111 @@ function Field() {
   )
 }
 
+function Picker() {
+
+    const {selectedCharacter, setSelectedCharacter} = useContext(SelectedCharacterContext)
+    const {characters, setCharacters} = useContext(CharactersContext);
+
+
+    const isPicked = selectedCharacter != -1;
+
+    const character = characters[selectedCharacter] || emptyCharacter
+
+    const selectorHeight = 400;
+
+    const scale = selectorHeight / character.imageHeight;
+
+
+
+    const updateCharacter = (patch) => {
+        const next = [...characters];
+        next[selectedCharacter] = { ...(next[selectedCharacter] || emptyCharacter), ...patch };
+        setCharacters(next);
+    };
+
+    const onClickClose = () => {
+        setSelectedCharacter(-1)
+    }
+
+    const onChangeHead= (e) => {
+        const value = parseInt(e.target.value, 10);
+        updateCharacter({ imageHeadY: value });
+    };
+
+    const onChangeFeet= (e) => {
+        const value = parseInt(e.target.value, 10);
+        updateCharacter({ imageFeetY: value });
+    };
+
+    const onClickImage = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        // Координаты клика в пикселях от левого верхнего угла картинки
+        const x = selectorHeight - Math.round(e.clientX - rect.left);
+        const y = selectorHeight - Math.round(e.clientY - rect.top);
+
+
+        if (y > selectorHeight/2) {
+            updateCharacter({ imageHeadY: Math.round(y / scale) });
+        } else {
+            updateCharacter({ imageFeetY: Math.round(y / scale) });
+        }
+
+        console.log({ x, y });
+    }
+
+    const headOffset = (character.imageHeight - character.imageHeadY) * scale;
+    const feetOffset = (character.imageHeight - character.imageFeetY) * scale;
+    const lineWidth = character.imageWidth * scale;
+
+    return (
+        <>
+        {isPicked && (
+            <div className="picker">
+            
+                head:
+                <input type="number" value={character.imageHeadY} onChange={onChangeHead}/>
+                feet:
+                <input type="number" value={character.imageFeetY} onChange={onChangeFeet}/>
+                
+                <div className="picker-image-wrapper">
+                    <Image 
+                        src={character.imageUrl} 
+                        alt="selected character" 
+                        width={character.imageWidth * scale} 
+                        height={selectorHeight}
+                        onClick={onClickImage}
+                    ></Image>
+
+                    <div 
+                        className="picker-character-height-line"
+                        style={{
+                            position: 'absolute',
+                            top: `${headOffset}px`,
+                            width: `${lineWidth}px`,
+                        }}
+                    />
+                    <div 
+                        className="picker-character-height-line"
+                        style={{
+                            position: 'absolute',
+                            top: `${feetOffset}px`,
+                            width: `${lineWidth}px`,
+                        }}
+                    />
+
+                </div>
+                
+
+                <button onClick={onClickClose}>close</button>
+
+            </div>
+        )}
+        </>
+        
+    )
+}
+
 
 
 
@@ -282,7 +391,9 @@ export function Comparator() {
                     +
                 </div>
             </div>
-        <Field/>
+            <Field/>
+
+            <Picker/>
         </div>
     )
 }

@@ -108,3 +108,27 @@ body {
 .field-character-height {
   color: red;
 }
+
+
+.picker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%); /* центрирует окно */
+  z-index: 999;
+  padding: 5rem;
+  border-radius: 1rem;
+  background: #dddddd;
+}
+
+.picker-image-wrapper {
+  position: relative;
+  justify-content: center;
+  display: flex;
+}
+
+.picker-character-height-line {
+  position: absolute;
+  height: 1px;
+  background: red;
+}
