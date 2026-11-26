@@ -104,6 +104,10 @@ body {
   position: absolute;
 }
 
+.field-character-image-mirrored {
+  transform: scaleX(-1);
+}
+
 .field-character-name {
   padding: 10px;
   text-align: center;

@@ -94,6 +94,14 @@ export function CharacterSettings({id}) {
         <div className="character-settings-img">
             img:
             <input type="file" accept="image/*" onChange={onChangeFile}/>
+            <label>
+              <input
+                type="checkbox"
+                checked={character.imageMirrored ?? false}
+                onChange={(event) => updateCharacter({imageMirrored: event.target.checked})}
+              />
+              mirror image
+            </label>
         </div>
         <div className="character-settings-height">
              height:
@@ -191,7 +199,7 @@ function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositio
             alt="Positioned"
             width={width}
             height={height}
-            className="field-character-image"
+            className={`field-character-image${character.imageMirrored ? " field-character-image-mirrored" : ""}`}
             draggable={false}
             
         ></img>

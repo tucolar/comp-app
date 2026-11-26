@@ -13,6 +13,7 @@ export type Character = {
   imageFeetY: number;
   imageHeadY: number;
   fieldX?: number;
+  imageMirrored?: boolean;
 };
 
 export const emptyCharacter: Character = {
