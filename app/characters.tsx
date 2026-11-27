@@ -2,6 +2,8 @@
 
 import { randomUUID } from "crypto";
 import {createContext} from "react";
+import boltImage from "../public/bolt.png";
+import heightImage from "../public/ych.png";
 
 export type Character = {
   name: string;
@@ -11,25 +13,34 @@ export type Character = {
   imageWidth: number;
   imageFeetY: number;
   imageHeadY: number;
+  lengthName: string;
+  lengthImageUrl: string;
+  lengthImageHeight: number;
+  lengthImageWidth: number;
   lengthCM: number;
   imageLengthStartX: number;
   imageLengthEndX: number;
   fieldX?: number;
   lengthFieldY?: number;
   imageMirrored?: boolean;
+  lengthImageMirrored?: boolean;
 };
 
 export const emptyCharacter: Character = {
   name: "YCH",
   heightCM: 175,
-  imageUrl: '/ych.png',
-  imageHeight: 591,
-  imageWidth: 341,
+  imageUrl: heightImage.src,
+  imageHeight: heightImage.height,
+  imageWidth: heightImage.width,
   imageFeetY: 32,
   imageHeadY: 552,
-  lengthCM: 175,
-  imageLengthStartX: 0,
-  imageLengthEndX: 341,
+  lengthName: "BOLT",
+  lengthImageUrl: boltImage.src,
+  lengthImageHeight: boltImage.height,
+  lengthImageWidth: boltImage.width,
+  lengthCM: 15,
+  imageLengthStartX: 130,
+  imageLengthEndX: 795,
 }
 
 export function newCharacter() {

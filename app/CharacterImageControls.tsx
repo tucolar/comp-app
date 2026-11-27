@@ -9,6 +9,11 @@ import Typography from "@mui/material/Typography";
 
 import {CharactersContext, emptyCharacter, type Character} from "./characters";
 
+type CharacterImageControlsProps = {
+  id: number;
+  orientation?: "height" | "length";
+};
+
 async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new window.Image();
@@ -44,9 +49,12 @@ async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; w
   };
 }
 
-export function CharacterImageControls({id}: {id: number}) {
+export function CharacterImageControls({id, orientation = "height"}: CharacterImageControlsProps) {
   const {characters, setCharacters} = useContext(CharactersContext);
   const character = characters[id] || emptyCharacter;
+  const isLengthImage = orientation === "length";
+  const imageUrl = isLengthImage ? character.lengthImageUrl : character.imageUrl;
+  const imageMirrored = isLengthImage ? character.lengthImageMirrored : character.imageMirrored;
   const [isProcessing, setIsProcessing] = useState(false);
   const [imageError, setImageError] = useState("");
 
@@ -59,20 +67,29 @@ export function CharacterImageControls({id}: {id: number}) {
   const replaceImage = (imageUrl: string, width: number, height: number) => {
     const next = [...characters];
     const previous = next[id] || emptyCharacter;
+    const previousImageUrl = isLengthImage ? previous.lengthImageUrl : previous.imageUrl;
 
-    if (previous.imageUrl !== imageUrl && previous.imageUrl.startsWith("blob:")) {
-      URL.revokeObjectURL(previous.imageUrl);
+    if (previousImageUrl !== imageUrl && previousImageUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previousImageUrl);
     }
 
     next[id] = {
       ...previous,
-      imageUrl,
-      imageHeight: height,
-      imageWidth: width,
-      imageFeetY: 0,
-      imageHeadY: height,
-      imageLengthStartX: 0,
-      imageLengthEndX: width,
+      ...(isLengthImage
+        ? {
+            lengthImageUrl: imageUrl,
+            lengthImageHeight: height,
+            lengthImageWidth: width,
+            imageLengthStartX: 0,
+            imageLengthEndX: width,
+          }
+        : {
+            imageUrl,
+            imageHeight: height,
+            imageWidth: width,
+            imageFeetY: 0,
+            imageHeadY: height,
+          }),
     };
 
     setCharacters(next);
@@ -105,7 +122,7 @@ export function CharacterImageControls({id}: {id: number}) {
     setIsProcessing(true);
 
     try {
-      const rotated = await rotateImage90Clockwise(character.imageUrl);
+      const rotated = await rotateImage90Clockwise(imageUrl);
       replaceImage(rotated.url, rotated.width, rotated.height);
     } catch (error) {
       console.error("Could not rotate image", error);
@@ -136,8 +153,12 @@ export function CharacterImageControls({id}: {id: number}) {
         control={
           <Switch
             size="small"
-            checked={character.imageMirrored ?? false}
-            onChange={(event) => updateCharacter({imageMirrored: event.target.checked})}
+            checked={imageMirrored ?? false}
+            onChange={(event) => updateCharacter(
+              isLengthImage
+                ? {lengthImageMirrored: event.target.checked}
+                : {imageMirrored: event.target.checked},
+            )}
           />
         }
         label={<Typography variant="body2">Mirror image</Typography>}

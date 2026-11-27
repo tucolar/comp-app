@@ -18,7 +18,7 @@ import {Picker} from "./Picker";
 export function LengthComparator() {
   const {characters, setCharacters} = useContext(CharactersContext);
   const {setSelectedCharacter} = useContext(SelectedCharacterContext);
-  const [scaleLengthCM, setScaleLengthCM] = useState(250);
+  const [scaleLengthCM, setScaleLengthCM] = useState(75);
 
   const updateCharacter = (index: number, patch: Partial<Character>) => {
     const next = [...characters];
@@ -60,10 +60,10 @@ export function LengthComparator() {
                     FIGURE {index + 1}
                   </Typography>
                   <Typography variant="subtitle1" sx={{fontWeight: 650}}>
-                    {character.name || `Figure ${index + 1}`}
+                    {character.lengthName || `Figure ${index + 1}`}
                   </Typography>
                 </Box>
-                <CharacterImageControls id={index} />
+                <CharacterImageControls id={index} orientation="length" />
                 <TextField
                   type="number"
                   size="small"

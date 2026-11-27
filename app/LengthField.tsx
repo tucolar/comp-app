@@ -33,10 +33,12 @@ function LengthFigure({
   const {characters} = useContext(CharactersContext);
   const character = characters[id];
   const dragStart = useRef<{pointerId: number; clientY: number; top: number} | null>(null);
-  const width = character.imageWidth * scale;
+  const width = character.lengthImageWidth * scale;
   const startX = character.imageLengthStartX ?? 0;
-  const endX = character.imageLengthEndX ?? character.imageWidth;
-  const visualEndX = character.imageMirrored ? character.imageWidth - startX : endX;
+  const endX = character.imageLengthEndX ?? character.lengthImageWidth;
+  const visualEndX = character.lengthImageMirrored
+    ? character.lengthImageWidth - startX
+    : endX;
   const markX = left + visualEndX * scale;
   const labelY = Math.max(0, height / 2 - 12);
 
@@ -69,12 +71,12 @@ function LengthFigure({
       style={{left: `${left}px`, top: `${top}px`}}
     >
       <img
-        src={character.imageUrl}
-        alt={character.name}
+        src={character.lengthImageUrl}
+        alt={character.lengthName}
         width={width}
         height={height}
         draggable={false}
-        className={character.imageMirrored ? "field-character-image-mirrored" : undefined}
+        className={character.lengthImageMirrored ? "field-character-image-mirrored" : undefined}
       />
       <Box
         className="length-character-mark"
@@ -92,7 +94,7 @@ function LengthFigure({
         className="length-character-name"
         sx={{top: `${height + 8}px`, width: `${width}px`}}
       >
-        {character.name}
+        {character.lengthName}
       </Typography>
     </Box>
   );
@@ -112,12 +114,17 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     positions: PositionedCharacter[];
     nextDefaultTop: number;
   }>((result, character, id) => {
-    const startX = Math.max(0, Math.min(character.imageLengthStartX ?? 0, character.imageWidth - 1));
-    const endX = Math.max(startX + 1, Math.min(character.imageLengthEndX ?? character.imageWidth, character.imageWidth));
+    const startX = Math.max(0, Math.min(character.imageLengthStartX ?? 0, character.lengthImageWidth - 1));
+    const endX = Math.max(
+      startX + 1,
+      Math.min(character.imageLengthEndX ?? character.lengthImageWidth, character.lengthImageWidth),
+    );
     const imageScale = (character.lengthCM / (endX - startX)) * pixelsPerCM;
-    const height = character.imageHeight * imageScale;
+    const height = character.lengthImageHeight * imageScale;
     const top = character.lengthFieldY ?? result.nextDefaultTop;
-    const visualStartX = character.imageMirrored ? character.imageWidth - endX : startX;
+    const visualStartX = character.lengthImageMirrored
+      ? character.lengthImageWidth - endX
+      : startX;
 
     return {
       positions: [

@@ -25,10 +25,15 @@ export function Picker({orientation = "height"}: PickerProps) {
     const isPicked = selectedCharacter != -1;
     const isLengthPicker = orientation === "length";
     const character = characters[selectedCharacter] || emptyCharacter
-    const selectorHeight = 400;
-    const scale = selectorHeight / character.imageHeight;
+    const imageUrl = isLengthPicker ? character.lengthImageUrl : character.imageUrl;
+    const imageHeight = isLengthPicker ? character.lengthImageHeight : character.imageHeight;
+    const imageWidth = isLengthPicker ? character.lengthImageWidth : character.imageWidth;
+    const selectorHeight = isLengthPicker
+        ? Math.min(400, 520 * imageHeight / imageWidth)
+        : 400;
+    const scale = selectorHeight / imageHeight;
     const startX = character.imageLengthStartX ?? 0;
-    const endX = character.imageLengthEndX ?? character.imageWidth;
+    const endX = character.imageLengthEndX ?? imageWidth;
 
     const updateCharacter = (patch: Partial<Character>) => {
         const next = [...characters];
@@ -52,28 +57,28 @@ export function Picker({orientation = "height"}: PickerProps) {
         const rect = e.currentTarget.getBoundingClientRect();
 
         if (isLengthPicker) {
-            const x = Math.round((e.clientX - rect.left) * character.imageWidth / rect.width);
+            const x = Math.round((e.clientX - rect.left) * imageWidth / rect.width);
             if (lengthPickerTarget === "left") {
                 updateCharacter({imageLengthStartX: Math.max(0, Math.min(x, endX - 1))});
                 setLengthPickerTarget("right");
             } else {
-                updateCharacter({imageLengthEndX: Math.min(character.imageWidth, Math.max(x, startX + 1))});
+                updateCharacter({imageLengthEndX: Math.min(imageWidth, Math.max(x, startX + 1))});
             }
             return;
         }
 
-        const y = Math.round(character.imageHeight - (e.clientY - rect.top) * character.imageHeight / rect.height);
+        const y = Math.round(imageHeight - (e.clientY - rect.top) * imageHeight / rect.height);
 
-        if (y > character.imageHeight / 2) {
-            updateCharacter({imageHeadY: Math.max(character.imageFeetY + 1, Math.min(y, character.imageHeight))});
+        if (y > imageHeight / 2) {
+            updateCharacter({imageHeadY: Math.max(character.imageFeetY + 1, Math.min(y, imageHeight))});
         } else {
             updateCharacter({imageFeetY: Math.min(character.imageHeadY - 1, Math.max(y, 0))});
         }
     }
 
-    const headOffset = (character.imageHeight - character.imageHeadY) * scale;
-    const feetOffset = (character.imageHeight - character.imageFeetY) * scale;
-    const lineWidth = character.imageWidth * scale;
+    const headOffset = (imageHeight - character.imageHeadY) * scale;
+    const feetOffset = (imageHeight - character.imageFeetY) * scale;
+    const lineWidth = imageWidth * scale;
     const startOffset = startX * scale;
     const endOffset = endX * scale;
 
@@ -141,7 +146,7 @@ export function Picker({orientation = "height"}: PickerProps) {
                             ? (event) => {
                                 const value = parseInt(event.target.value, 10);
                                 if (!Number.isNaN(value)) {
-                                    updateCharacter({imageLengthEndX: Math.min(character.imageWidth, Math.max(value, startX + 1))});
+                                    updateCharacter({imageLengthEndX: Math.min(imageWidth, Math.max(value, startX + 1))});
                                 }
                             }
                             : onChangeFeet}
@@ -154,7 +159,7 @@ export function Picker({orientation = "height"}: PickerProps) {
                         style={{width: `${lineWidth}px`, height: `${selectorHeight}px`}}
                     >
                         <img
-                            src={character.imageUrl}
+                            src={imageUrl}
                             alt="selected character"
                             width={lineWidth}
                             height={selectorHeight}
