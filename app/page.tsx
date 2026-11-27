@@ -1,45 +1,55 @@
-"use client";
-
-import Image from "next/image";
-import {createContext, useContext, useEffect, useState} from "react";
-
-import {emptyCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters.tsx"
-
-import {Comparator} from "./Comparator.tsx"
-
-
-export function Providers() {
-  const [characters, setCharacters] = useState([emptyCharacter, emptyCharacter])
-  const [selectedCharacter, setSelectedCharacter] = useState(-1)
-
-  const [fieldHeightCM, setFieldHeightCM] = useState(250)
-
-
-  return  (
-    <CharactersContext.Provider value={{characters, setCharacters}} >
-      <SelectedCharacterContext.Provider value={{selectedCharacter, setSelectedCharacter}} >
-        <FieldContext.Provider value={{...emptyField, ...{fieldHeightCM: fieldHeightCM, setFieldHeightCM: setFieldHeightCM}}} >
-          <Comparator></Comparator>
-        </FieldContext.Provider>
-      </SelectedCharacterContext.Provider>
-    </CharactersContext.Provider>
-  )
-}
+import Box from "@mui/material/Box";
+import Container from "@mui/material/Container";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import {Providers} from "./Providers";
+import {Comparator} from "./Comparator";
 
 export default function Home() {
-  
-
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      {/* <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start"> */}
-      <div className="app-header"> 
-        <div className="app-header-title">
+    <Providers>
+      <Box sx={{minHeight: "100vh", bgcolor: "background.default"}}>
+        <Box
+          component="header"
+          sx={{
+            color: "common.white",
+            background: "linear-gradient(115deg, #163d35 0%, #176b5b 65%, #258775 100%)",
+            py: {xs: 2.5, sm: 3.5},
+          }}
+        >
+          <Container maxWidth="xl">
+            <Stack direction="row" spacing={2} sx={{alignItems: "center"}}>
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  display: "grid",
+                  placeItems: "center",
+                  borderRadius: 2.5,
+                  bgcolor: "rgba(255,255,255,0.14)",
+                  fontWeight: 800,
+                  letterSpacing: "-0.05em",
+                }}
+              >
+                C
+              </Box>
+              <Box>
+                <Typography variant="overline" sx={{opacity: 0.76, letterSpacing: "0.16em"}}>
                   COMP-APP
+                </Typography>
+                <Typography variant="h5" sx={{fontWeight: 700, lineHeight: 1.15}}>
+                  Figure comparison studio
+                </Typography>
+              </Box>
+            </Stack>
+          </Container>
+        </Box>
 
-        </div>
-      </div>
-        <Providers> </Providers>
-    </div>
+        <Container maxWidth="xl" sx={{py: {xs: 3, md: 5}}}>
+          <Comparator />
+        </Container>
+      </Box>
+    </Providers>
   );
 }
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { randomUUID } from "crypto";
-import Image from "next/image";
-import {createContext, useContext, useEffect, useState} from "react";
+import {createContext} from "react";
 
 export type Character = {
   name: string;
@@ -40,5 +39,14 @@ export const emptyField = {
 
 
 export const CharactersContext = createContext<{characters: Character[]; setCharacters: (characters: Character[]) => void}>({characters: [emptyCharacter], setCharacters: () => {}})
-export const FieldContext = createContext(emptyField)
-export const SelectedCharacterContext = createContext({selectedCharacter: -1, setSelectedCharacter: (e) => {}})
+export const FieldContext = createContext<{
+  fieldHeightCM: number;
+  fieldHeight: number;
+  fieldFeetY: number;
+  fieldDistance: number;
+  setFieldHeightCM: (value: number) => void;
+}>({...emptyField, setFieldHeightCM: () => {}})
+export const SelectedCharacterContext = createContext<{
+  selectedCharacter: number;
+  setSelectedCharacter: (value: number) => void;
+}>({selectedCharacter: -1, setSelectedCharacter: () => {}})

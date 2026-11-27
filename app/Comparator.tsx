@@ -1,17 +1,19 @@
 "use client";
 
+import {useContext} from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 
-import {createContext, useContext, useEffect, useState} from "react";
-
-import {CharactersContext, newCharacter} from "./characters.tsx"
-
-import {Picker} from "./Picker.tsx"
-import {Field, CharacterSettings} from "./Field.tsx"
-
+import {CharactersContext, newCharacter} from "./characters";
+import {Picker} from "./Picker";
+import {Field, CharacterSettings} from "./Field";
 
 
 export function Comparator() {
-
     const {characters, setCharacters} = useContext(CharactersContext);
 
     const onClickAdd = () => {
@@ -19,23 +21,74 @@ export function Comparator() {
     }
     
     return (
-        <div className="comparator">
-            <div className="character-settings-list">
-                {
-                    characters.map((e, index) => {
-                        return (
-                            <CharacterSettings key={index} id={index}>  </CharacterSettings>
-                        )
-                    })
-                }
-                
-                <div className="character-settings-add" onClick={onClickAdd}>
-                    +
-                </div>
-            </div>
-            <Field/>
+        <Stack spacing={{xs: 3, md: 4}}>
+            <Stack spacing={0.75}>
+                <Typography variant="h4" component="h1" sx={{fontWeight: 750, letterSpacing: "-0.035em"}}>
+                    Compare your figures
+                </Typography>
+                <Typography color="text.secondary">
+                    Add an image for each figure, set its height, then place them on the same scale.
+                </Typography>
+            </Stack>
 
-            <Picker/>
-        </div>
+            <Box
+                component="section"
+                aria-label="Figure settings"
+                sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "stretch",
+                    gap: 2,
+                }}
+            >
+                {characters.map((character, index) => (
+                    <CharacterSettings key={index} id={index} />
+                ))}
+
+                <Card
+                    variant="outlined"
+                    sx={{
+                        flex: {xs: "1 1 100%", sm: "0 1 270px"},
+                        minHeight: 230,
+                        display: "flex",
+                        borderStyle: "dashed",
+                        bgcolor: "transparent",
+                        boxShadow: "none",
+                    }}
+                >
+                    <Button
+                        onClick={onClickAdd}
+                        fullWidth
+                        sx={{
+                            minHeight: 230,
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 1,
+                            color: "text.secondary",
+                            "&:hover": {bgcolor: "rgba(23,107,91,0.04)"},
+                        }}
+                    >
+                        <Box component="span" aria-hidden sx={{fontSize: 26, lineHeight: 1}}>+</Box>
+                        <Typography sx={{fontWeight: 650}}>Add a figure</Typography>
+                    </Button>
+                </Card>
+            </Box>
+
+            <Card component="section" aria-label="Height comparison">
+                <CardContent sx={{p: {xs: 2, sm: 3}, "&:last-child": {pb: {xs: 2, sm: 3}}}}>
+                    <Stack spacing={2}>
+                        <Box>
+                            <Typography variant="h6" sx={{fontWeight: 700}}>Height comparison</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                Drag figures to position them. Click twice on the scale to measure a distance.
+                            </Typography>
+                        </Box>
+                        <Field />
+                    </Stack>
+                </CardContent>
+            </Card>
+
+            <Picker />
+        </Stack>
     )
 }

@@ -1,8 +1,20 @@
 "use client";
 
-import {createContext, useContext, useEffect, useRef, useState} from "react";
+import {useContext, useRef, useState} from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Divider from "@mui/material/Divider";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import InputAdornment from "@mui/material/InputAdornment";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
-import {emptyCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters.tsx"
+import {emptyCharacter, CharactersContext, SelectedCharacterContext, FieldContext, type Character} from "./characters";
 
 async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -39,7 +51,7 @@ async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; w
   };
 }
 
-export function CharacterSettings({id}) {
+export function CharacterSettings({id}: {id: number}) {
 
   const {setSelectedCharacter} = useContext(SelectedCharacterContext);
 
@@ -49,35 +61,21 @@ export function CharacterSettings({id}) {
   const [isRotating, setIsRotating] = useState(false);
 
 
-  const updateCharacter = (patch) => {
+  const updateCharacter = (patch: Partial<Character>) => {
     const next = [...characters];
     next[id] = { ...(next[id] || emptyCharacter), ...patch };
     setCharacters(next);
   };
 
-  const onChangeHeight = (e) => {
+  const onChangeHeight = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value, 10);
     updateCharacter({ heightCM: Number.isNaN(value) ? emptyCharacter.heightCM : value });
   };
 
-  const onChangeFeetY = (e) => {
-    const value = parseInt(e.target.value, 10);
-    const character = characters[id] || emptyCharacter;
-    // не даём ногам уйти выше головы
-    const clamped = Math.min(Math.max(value, 0), character.imageHeadY - 1);
-    updateCharacter({ imageFeetY: clamped });
-  };
-
-  const onChangeHeadY = (e) => {
-    const value = parseInt(e.target.value, 10);
-    const character = characters[id] || emptyCharacter;
-    const clamped = Math.max(Math.min(value, character.imageHeight), character.imageFeetY + 1);
-    updateCharacter({ imageHeadY: clamped });
-  };
-
-  const onChangeFile= (e: any) => {
+  const onChangeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
 
     const previewUrl = URL.createObjectURL(file);
 
@@ -156,12 +154,8 @@ export function CharacterSettings({id}) {
     }
   };
 
-  const resetCharacter = () => {
-
-  }
-
   const closeCharacter = () => {
-    setCharacters(characters.filter(c => c !== character));
+    setCharacters(characters.filter((_, characterIndex) => characterIndex !== id));
   }
 
   const selectCharacter = () => {
@@ -169,51 +163,98 @@ export function CharacterSettings({id}) {
   };
   
   return (
-    <div className="character-settings">
-        <div className="character-settings-header">
-            name:
-            <input type="text"/>
-            <button onClick={resetCharacter}>reset</button>
-        </div>
-        <div className="character-settings-img">
-            img:
-            <input type="file" accept="image/*" onChange={onChangeFile}/>
-            <label>
-              <input
-                type="checkbox"
-                checked={character.imageMirrored ?? false}
-                onChange={(event) => updateCharacter({imageMirrored: event.target.checked})}
+    <Card sx={{flex: {xs: "1 1 100%", sm: "1 1 320px"}, maxWidth: {sm: 430}}}>
+      <CardContent sx={{p: 2.5, "&:last-child": {pb: 2.5}}}>
+        <Stack spacing={2.25}>
+          <Stack direction="row" spacing={1.5} sx={{alignItems: "center"}}>
+            <Box
+              component="img"
+              src={character.imageUrl}
+              alt=""
+              sx={{
+                width: 52,
+                height: 64,
+                objectFit: "contain",
+                borderRadius: 2,
+                bgcolor: "#f0f5f3",
+              }}
+            />
+            <Box sx={{minWidth: 0, flex: 1}}>
+              <Typography variant="caption" color="text.secondary" sx={{fontWeight: 650}}>
+                FIGURE {id + 1}
+              </Typography>
+              <TextField
+                size="small"
+                fullWidth
+                variant="standard"
+                value={character.name}
+                onChange={(event) => updateCharacter({name: event.target.value})}
+                slotProps={{htmlInput: {"aria-label": `Figure ${id + 1} name`}}}
               />
-              mirror image
-            </label>
-            <button type="button" onClick={() => void rotateCharacterImage()} disabled={isRotating}>
-              rotate 90
-            </button>
-        </div>
-        <div className="character-settings-height">
-             height:
-            <input type="number" value={character.heightCM} onChange={onChangeHeight}/>
-        </div>
-        <div className="character-settings-headfeet">
-             head:
-            <input type="number" value={character.imageHeadY} onChange={onChangeHeadY}/>
-            feet:
-            <input type="number" value={character.imageFeetY} onChange={onChangeFeetY}/>
-            <button onClick={selectCharacter}>pick</button>
-        </div>
-     
-        <button onClick={closeCharacter}>close</button>
-      
-     
-      
-    </div>
+            </Box>
+            <Button color="inherit" size="small" onClick={closeCharacter} aria-label={`Remove figure ${id + 1}`}>
+              Remove
+            </Button>
+          </Stack>
+
+          <Divider />
+
+          <Stack spacing={1}>
+            <Typography variant="subtitle2" sx={{fontWeight: 700}}>Image</Typography>
+            <Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: "wrap"}}>
+              <Button variant="outlined" component="label" size="small">
+                Choose image
+                <input hidden type="file" accept="image/*" onChange={onChangeFile} />
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => void rotateCharacterImage()}
+                disabled={isRotating}
+              >
+                {isRotating ? "Rotating..." : "Rotate 90°"}
+              </Button>
+            </Stack>
+            <FormControlLabel
+              control={
+                <Switch
+                  size="small"
+                  checked={character.imageMirrored ?? false}
+                  onChange={(event) => updateCharacter({imageMirrored: event.target.checked})}
+                />
+              }
+              label={<Typography variant="body2">Mirror image</Typography>}
+            />
+          </Stack>
+
+          <Stack direction="row" spacing={1.25} sx={{alignItems: "flex-start"}}>
+            <TextField
+              label="Height"
+              type="number"
+              size="small"
+              value={character.heightCM}
+              onChange={onChangeHeight}
+              sx={{flex: 1, minWidth: 100}}
+              slotProps={{input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>}}}
+            />
+            <Button
+              variant="contained"
+              sx={{minHeight: 40, minWidth: 112, px: 2, whiteSpace: "nowrap"}}
+              onClick={selectCharacter}
+            >
+              Adjust crop
+            </Button>
+          </Stack>
+        </Stack>
+      </CardContent>
+    </Card>
   )
 }
 
 
 function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositionChange: (id: number, x: number) => void}) {
 
-  const {fieldHeightCM, fieldHeight, fieldFeetY} = useContext(FieldContext)
+  const {fieldHeightCM, fieldHeight} = useContext(FieldContext)
 
   const {characters} = useContext(CharactersContext)
 
@@ -322,7 +363,7 @@ function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositio
 }
 
 
-function getDistance(p1, p2) {
+function getDistance(p1: {x: number; y: number}, p2: {x: number; y: number}) {
   return Math.hypot(p2.x - p1.x, p2.y - p1.y);
 }
 
@@ -331,7 +372,7 @@ export function Field() {
 
     const {characters, setCharacters} = useContext(CharactersContext);
 
-    const [line, setLine] = useState([])
+    const [line, setLine] = useState<{x: number; y: number}[]>([])
     const [lineLength, setLineLength] = useState(0)
 
 
@@ -341,11 +382,9 @@ export function Field() {
     const pxPer10cm = (10 / fieldHeightCM) * fieldHeight;
     const pxPer100cm = (100 / fieldHeightCM) * fieldHeight;
 
-    const isLine = line.length > 0
-
-    const onChangeFieldHeightCM = (e) => {
+    const onChangeFieldHeightCM = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = parseInt(e.target.value, 10);
-        setFieldHeightCM(value)
+        if (!Number.isNaN(value) && value > 0) setFieldHeightCM(value);
     }
 
     const onCharacterPositionChange = (id: number, fieldX: number) => {
@@ -354,7 +393,7 @@ export function Field() {
         setCharacters(nextCharacters);
     };
 
-    const onClickField = (e) => {
+    const onClickField = (e: React.MouseEvent<HTMLDivElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
 
         // Координаты клика в пикселях от левого верхнего угла картинки
@@ -381,20 +420,45 @@ export function Field() {
     }
 
     return (
-        <div 
-            className="field" 
+      <Box sx={{overflowX: "auto", borderRadius: 2}}>
+        <Box
+            className="field"
+            sx={{minWidth: 720, bgcolor: "#fbfcfc", borderRadius: 2, overflow: "hidden"}}
             style={{height: `${fieldHeight+fieldFeetY}px`}}
             onClick={onClickField}
         >
-            <div className="field-settings-wrapper">
-                <div className="field-settings">
-                    <input type="number" value={fieldHeightCM} onChange={onChangeFieldHeightCM}></input>
-
-                    <div className="field-line-length">
-                        {Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm
-                    </div>
-                </div>
-            </div>
+            <Paper
+                elevation={2}
+                sx={{
+                  position: "absolute",
+                  top: 12,
+                  left: 12,
+                  zIndex: 100,
+                  p: 1.25,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  border: "1px solid",
+                  borderColor: "divider",
+                }}
+                onClick={(event) => event.stopPropagation()}
+            >
+                <TextField
+                  label="Scale height"
+                  type="number"
+                  size="small"
+                  value={fieldHeightCM}
+                  onChange={onChangeFieldHeightCM}
+                  sx={{width: 132}}
+                  slotProps={{input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>}}}
+                />
+                <Box sx={{minWidth: 70}}>
+                  <Typography variant="caption" color="text.secondary">Distance</Typography>
+                  <Typography variant="body2" sx={{fontWeight: 700}}>
+                    {Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm
+                  </Typography>
+                </Box>
+            </Paper>
 
             <div className="field-background"
                 style={{ bottom: `${fieldFeetY}px`, height: `${fieldHeight}px`,
@@ -476,14 +540,8 @@ export function Field() {
                 }
             </svg>
             
-
-            
-            {/* <FieldImage id={0} x={10} />
-        
-            <FieldImage id={1} x={300} /> */}
-        
-
-        </div>
+        </Box>
+      </Box>
     )
 }
 
