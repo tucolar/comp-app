@@ -10,6 +10,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
+import {CharacterImageControls} from "./CharacterImageControls";
 import {CharactersContext, SelectedCharacterContext, newCharacter, type Character} from "./characters";
 import {LengthField} from "./LengthField";
 import {Picker} from "./Picker";
@@ -62,6 +63,7 @@ export function LengthComparator() {
                     {character.name || `Figure ${index + 1}`}
                   </Typography>
                 </Box>
+                <CharacterImageControls id={index} />
                 <TextField
                   type="number"
                   size="small"

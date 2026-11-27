@@ -6,50 +6,14 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
 import {emptyCharacter, CharactersContext, SelectedCharacterContext, FieldContext, type Character} from "./characters";
-
-async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new window.Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Could not load image"));
-    img.src = imageUrl;
-  });
-
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalHeight;
-  canvas.height = image.naturalWidth;
-
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Could not create image canvas");
-  }
-
-  context.translate(canvas.width, 0);
-  context.rotate(Math.PI / 2);
-  context.drawImage(image, 0, 0);
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (value) => value ? resolve(value) : reject(new Error("Could not rotate image")),
-      "image/png",
-    );
-  });
-
-  return {
-    url: URL.createObjectURL(blob),
-    width: canvas.width,
-    height: canvas.height,
-  };
-}
+import {CharacterImageControls} from "./CharacterImageControls";
 
 export function CharacterSettings({id}: {id: number}) {
 
@@ -58,7 +22,6 @@ export function CharacterSettings({id}: {id: number}) {
 
   const {characters, setCharacters} = useContext(CharactersContext);
   const character = characters[id] || emptyCharacter;
-  const [isRotating, setIsRotating] = useState(false);
 
 
   const updateCharacter = (patch: Partial<Character>) => {
@@ -70,94 +33,6 @@ export function CharacterSettings({id}: {id: number}) {
   const onChangeHeight = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value, 10);
     updateCharacter({ heightCM: Number.isNaN(value) ? emptyCharacter.heightCM : value });
-  };
-
-  const onChangeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = "";
-
-    const previewUrl = URL.createObjectURL(file);
-
-    void rotateImage90Clockwise(previewUrl).then((rotated) => {
-      URL.revokeObjectURL(previewUrl);
-
-      const next = [...characters];
-      const prev = next[id] || emptyCharacter;
-
-      if (prev.imageUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(prev.imageUrl);
-      }
-
-      next[id] = {
-        ...prev,
-        imageUrl: rotated.url,
-        imageHeight: rotated.height,
-        imageWidth: rotated.width,
-        imageFeetY: 0,
-        imageHeadY: rotated.height,
-        imageLengthStartX: 0,
-        imageLengthEndX: rotated.width,
-      };
-
-      setCharacters([...next]);
-    }).catch(() => {
-      const img = new window.Image();
-      img.onload = () => {
-        const next = [...characters];
-        const prev = next[id] || emptyCharacter;
-
-        if (prev.imageUrl?.startsWith('blob:')) {
-          URL.revokeObjectURL(prev.imageUrl);
-        }
-
-        next[id] = {
-          ...prev,
-          imageUrl: previewUrl,
-          imageHeight: img.naturalHeight,
-          imageWidth: img.naturalWidth,
-          imageFeetY: 0,
-          imageHeadY: img.naturalHeight,
-          imageLengthStartX: 0,
-          imageLengthEndX: img.naturalWidth,
-        };
-
-        setCharacters([...next]);
-      };
-      img.src = previewUrl;
-    });
-  };
-
-  const rotateCharacterImage = async () => {
-    if (isRotating) return;
-    setIsRotating(true);
-
-    try {
-      const rotated = await rotateImage90Clockwise(character.imageUrl);
-      const next = [...characters];
-      const prev = next[id] || emptyCharacter;
-
-      if (prev.imageUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(prev.imageUrl);
-      }
-
-      next[id] = {
-        ...prev,
-        imageUrl: rotated.url,
-        imageHeight: rotated.height,
-        imageWidth: rotated.width,
-        imageFeetY: 0,
-        imageHeadY: rotated.height,
-        imageLengthStartX: 0,
-        imageLengthEndX: rotated.width,
-      };
-
-      setCharacters([...next]);
-    } catch (error) {
-      console.error("Could not rotate image", error);
-    } finally {
-      setIsRotating(false);
-    }
   };
 
   const closeCharacter = () => {
@@ -205,33 +80,7 @@ export function CharacterSettings({id}: {id: number}) {
 
           <Divider />
 
-          <Stack spacing={1}>
-            <Typography variant="subtitle2" sx={{fontWeight: 700}}>Image</Typography>
-            <Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: "wrap"}}>
-              <Button variant="outlined" component="label" size="small">
-                Choose image
-                <input hidden type="file" accept="image/*" onChange={onChangeFile} />
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => void rotateCharacterImage()}
-                disabled={isRotating}
-              >
-                {isRotating ? "Rotating..." : "Rotate 90°"}
-              </Button>
-            </Stack>
-            <FormControlLabel
-              control={
-                <Switch
-                  size="small"
-                  checked={character.imageMirrored ?? false}
-                  onChange={(event) => updateCharacter({imageMirrored: event.target.checked})}
-                />
-              }
-              label={<Typography variant="body2">Mirror image</Typography>}
-            />
-          </Stack>
+          <CharacterImageControls id={id} />
 
           <Stack direction="row" spacing={1.25} sx={{alignItems: "flex-start"}}>
             <TextField
