@@ -104,9 +104,136 @@ body {
   max-width: none;
 }
 
+.picker-image-canvas {
+  position: relative;
+  flex: none;
+}
+
+.picker-image-canvas img {
+  display: block;
+}
+
 .picker-character-height-line {
   position: absolute;
   height: 2px;
   background: #e45e55;
+  pointer-events: none;
+}
+
+.picker-character-length-line {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  background: #e45e55;
+  pointer-events: none;
+}
+
+.length-field {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e3ebe8;
+  border-radius: 12px;
+  background-color: #fbfcfc;
+}
+
+.length-axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  border-left: 2px dashed #176b5b;
+  pointer-events: none;
+}
+
+.length-negative-floor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  background: #e6eeeb;
+  pointer-events: none;
+}
+
+.length-ruler-label {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #64746f;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.length-character {
+  position: absolute;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.length-character:active {
+  cursor: grabbing;
+}
+
+.length-character > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  user-select: none;
+}
+
+.length-character-mark {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: 2px;
+  background: #e18b52;
+  pointer-events: none;
+}
+
+.length-character-mark::before,
+.length-character-mark::after {
+  position: absolute;
+  left: -5px;
+  width: 12px;
+  height: 2px;
+  background: #e18b52;
+  content: "";
+}
+
+.length-character-mark::before {
+  top: 0;
+}
+
+.length-character-mark::after {
+  bottom: 0;
+}
+
+.length-character-value {
+  position: absolute;
+  z-index: 2;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #bd6330;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.length-character-name {
+  position: absolute;
+  left: 0;
+  color: #435650;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
   pointer-events: none;
 }

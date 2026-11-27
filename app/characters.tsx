@@ -11,7 +11,11 @@ export type Character = {
   imageWidth: number;
   imageFeetY: number;
   imageHeadY: number;
+  lengthCM: number;
+  imageLengthStartX: number;
+  imageLengthEndX: number;
   fieldX?: number;
+  lengthFieldY?: number;
   imageMirrored?: boolean;
 };
 
@@ -23,6 +27,9 @@ export const emptyCharacter: Character = {
   imageWidth: 341,
   imageFeetY: 32,
   imageHeadY: 552,
+  lengthCM: 175,
+  imageLengthStartX: 0,
+  imageLengthEndX: 341,
 }
 
 export function newCharacter() {

@@ -1,0 +1,110 @@
+"use client";
+
+import {useContext, useState} from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import InputAdornment from "@mui/material/InputAdornment";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import {CharactersContext, SelectedCharacterContext, newCharacter, type Character} from "./characters";
+import {LengthField} from "./LengthField";
+import {Picker} from "./Picker";
+
+export function LengthComparator() {
+  const {characters, setCharacters} = useContext(CharactersContext);
+  const {setSelectedCharacter} = useContext(SelectedCharacterContext);
+  const [scaleLengthCM, setScaleLengthCM] = useState(250);
+
+  const updateCharacter = (index: number, patch: Partial<Character>) => {
+    const next = [...characters];
+    next[index] = {...next[index], ...patch};
+    setCharacters(next);
+  };
+
+  const onChangeLength = (index: number, value: string) => {
+    const length = Number(value);
+    if (Number.isFinite(length) && length > 0) {
+      updateCharacter(index, {lengthCM: length});
+    }
+  };
+
+  const addFigure = () => setCharacters([...characters, newCharacter()]);
+
+  return (
+    <Stack spacing={{xs: 3, md: 4}}>
+      <Box>
+        <Typography variant="h4" component="h1" sx={{fontWeight: 750, letterSpacing: "-0.035em"}}>
+          Length chart
+        </Typography>
+        <Typography color="text.secondary">
+          Compare object lengths on a vertical field. Drag figures up or down to arrange them.
+        </Typography>
+      </Box>
+
+      <Stack
+        direction="row"
+        useFlexGap
+        sx={{flexWrap: "wrap", alignItems: "stretch", gap: 1.5}}
+      >
+        {characters.map((character, index) => (
+          <Card key={index} sx={{flex: "1 1 220px", maxWidth: 360}}>
+            <CardContent sx={{p: 2, "&:last-child": {pb: 2}}}>
+              <Stack spacing={1.5}>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" sx={{fontWeight: 700}}>
+                    FIGURE {index + 1}
+                  </Typography>
+                  <Typography variant="subtitle1" sx={{fontWeight: 650}}>
+                    {character.name || `Figure ${index + 1}`}
+                  </Typography>
+                </Box>
+                <TextField
+                  type="number"
+                  size="small"
+                  label="Length"
+                  value={character.lengthCM}
+                  onChange={(event) => onChangeLength(index, event.target.value)}
+                  slotProps={{
+                    input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+                    htmlInput: {min: 0.1, step: "any"},
+                  }}
+                  fullWidth
+                />
+                <Button variant="outlined" onClick={() => setSelectedCharacter(index)}>
+                  Set left and right bounds
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        ))}
+        <Button
+          variant="outlined"
+          onClick={addFigure}
+          sx={{minWidth: 150, minHeight: 120, borderStyle: "dashed"}}
+        >
+          + Add figure
+        </Button>
+      </Stack>
+
+      <Card component="section" aria-label="Length comparison">
+        <CardContent sx={{p: {xs: 2, sm: 3}, "&:last-child": {pb: {xs: 2, sm: 3}}}}>
+          <Stack spacing={2}>
+            <Box>
+              <Typography variant="h6" sx={{fontWeight: 700}}>Length comparison</Typography>
+              <Typography variant="body2" color="text.secondary">
+                The left crop edges share a start line; lengths are marked at each right edge.
+              </Typography>
+            </Box>
+            <LengthField scaleLengthCM={scaleLengthCM} setScaleLengthCM={setScaleLengthCM} />
+          </Stack>
+        </CardContent>
+      </Card>
+
+      <Picker orientation="length" />
+    </Stack>
+  );
+}

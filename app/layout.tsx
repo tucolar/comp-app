@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {AppRouterCacheProvider} from "@mui/material-nextjs/v16-appRouter";
 import { Geist, Geist_Mono } from "next/font/google";
+import {Providers} from "./Providers";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,14 +16,16 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Comp-App | Figure comparison studio",
-  description: "Compare figure heights with a simple visual scale.",
+  description: "Compare figure heights and lengths with a visual scale.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <AppRouterCacheProvider>{children}</AppRouterCacheProvider>
+        <AppRouterCacheProvider>
+          <Providers>{children}</Providers>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );

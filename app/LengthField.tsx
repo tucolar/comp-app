@@ -1,0 +1,216 @@
+"use client";
+
+import {useContext, useRef} from "react";
+import type {Dispatch, SetStateAction} from "react";
+import Box from "@mui/material/Box";
+import InputAdornment from "@mui/material/InputAdornment";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import {CharactersContext, FieldContext} from "./characters";
+
+type LengthFieldProps = {
+  scaleLengthCM: number;
+  setScaleLengthCM: Dispatch<SetStateAction<number>>;
+};
+
+type PositionedCharacter = {
+  id: number;
+  left: number;
+  top: number;
+  scale: number;
+  height: number;
+};
+
+function LengthFigure({
+  id,
+  left,
+  top,
+  scale,
+  height,
+  onPositionChange,
+}: PositionedCharacter & {onPositionChange: (id: number, top: number) => void}) {
+  const {characters} = useContext(CharactersContext);
+  const character = characters[id];
+  const dragStart = useRef<{pointerId: number; clientY: number; top: number} | null>(null);
+  const width = character.imageWidth * scale;
+  const startX = character.imageLengthStartX ?? 0;
+  const endX = character.imageLengthEndX ?? character.imageWidth;
+  const visualEndX = character.imageMirrored ? character.imageWidth - startX : endX;
+  const markX = left + visualEndX * scale;
+  const labelY = Math.max(0, height / 2 - 12);
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStart.current = {pointerId: event.pointerId, clientY: event.clientY, top};
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    onPositionChange(id, Math.max(0, start.top + event.clientY - start.clientY));
+  };
+
+  const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStart.current?.pointerId === event.pointerId) {
+      dragStart.current = null;
+    }
+  };
+
+  return (
+    <Box
+      className="length-character"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={stopDragging}
+      onPointerCancel={stopDragging}
+      style={{left: `${left}px`, top: `${top}px`}}
+    >
+      <img
+        src={character.imageUrl}
+        alt={character.name}
+        width={width}
+        height={height}
+        draggable={false}
+        className={character.imageMirrored ? "field-character-image-mirrored" : undefined}
+      />
+      <Box
+        className="length-character-mark"
+        sx={{left: `${markX - left}px`, height: `${height}px`}}
+      />
+      <Typography
+        component="span"
+        className="length-character-value"
+        sx={{left: `${markX - left + 10}px`, top: `${labelY}px`}}
+      >
+        {character.lengthCM} cm
+      </Typography>
+      <Typography
+        component="span"
+        className="length-character-name"
+        sx={{top: `${height + 8}px`, width: `${width}px`}}
+      >
+        {character.name}
+      </Typography>
+    </Box>
+  );
+}
+
+export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps) {
+  const {characters, setCharacters} = useContext(CharactersContext);
+  const {fieldHeight} = useContext(FieldContext);
+  const rulerWidth = 720;
+  const rulerStartX = 112;
+  const fieldWidth = rulerStartX + rulerWidth + 96;
+  const pixelsPerCM = rulerWidth / scaleLengthCM;
+  const tick10 = pixelsPerCM * 10;
+  const tick100 = pixelsPerCM * 100;
+
+  const layout = characters.reduce<{
+    positions: PositionedCharacter[];
+    nextDefaultTop: number;
+  }>((result, character, id) => {
+    const startX = Math.max(0, Math.min(character.imageLengthStartX ?? 0, character.imageWidth - 1));
+    const endX = Math.max(startX + 1, Math.min(character.imageLengthEndX ?? character.imageWidth, character.imageWidth));
+    const imageScale = (character.lengthCM / (endX - startX)) * pixelsPerCM;
+    const height = character.imageHeight * imageScale;
+    const top = character.lengthFieldY ?? result.nextDefaultTop;
+    const visualStartX = character.imageMirrored ? character.imageWidth - endX : startX;
+
+    return {
+      positions: [
+        ...result.positions,
+        {id, left: rulerStartX - visualStartX * imageScale, top, scale: imageScale, height},
+      ],
+      nextDefaultTop: Math.max(result.nextDefaultTop, top + height + 64),
+    };
+  }, {positions: [], nextDefaultTop: 72});
+  const positionedCharacters = layout.positions;
+  const fieldHeightPx = Math.max(fieldHeight * 2, layout.nextDefaultTop + 32, 1000);
+
+  const onChangeScale = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Number(event.target.value);
+    if (Number.isFinite(value) && value > 0) setScaleLengthCM(value);
+  };
+
+  const onPositionChange = (id: number, top: number) => {
+    const next = [...characters];
+    const imageHeight = positionedCharacters[id]?.height ?? 0;
+    next[id] = {
+      ...next[id],
+      lengthFieldY: Math.min(top, Math.max(0, fieldHeightPx - imageHeight)),
+    };
+    setCharacters(next);
+  };
+
+  const rulerLabels = Array.from(
+    {length: Math.floor(scaleLengthCM / 50) + 1},
+    (_, index) => index * 50,
+  );
+
+  return (
+    <>
+      <TextField
+        label="Ruler length"
+        type="number"
+        size="small"
+        value={scaleLengthCM}
+        onChange={onChangeScale}
+        sx={{width: 160, mb: 1.5}}
+        slotProps={{
+          input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+          htmlInput: {min: 1, step: "any"},
+        }}
+      />
+      <Box sx={{overflowX: "auto", borderRadius: 2}}>
+        <Box
+          className="length-field"
+          style={{
+            width: `${fieldWidth}px`,
+            height: `${fieldHeightPx}px`,
+            backgroundImage: `
+              repeating-linear-gradient(
+                to right,
+                transparent 0,
+                transparent ${Math.max(tick10 - 1, 0)}px,
+                rgba(0,0,0,0.12) ${Math.max(tick10 - 1, 0)}px,
+                rgba(0,0,0,0.12) ${tick10}px
+              ),
+              repeating-linear-gradient(
+                to right,
+                transparent 0,
+                transparent ${Math.max(tick100 - 1, 0)}px,
+                rgba(0,0,0,0.34) ${Math.max(tick100 - 1, 0)}px,
+                rgba(0,0,0,0.34) ${tick100}px
+              )
+            `,
+            backgroundPosition: `${rulerStartX}px 0, ${rulerStartX}px 0`,
+          }}
+        >
+          <Box className="length-negative-floor" sx={{width: `${rulerStartX}px`}} />
+          <Box className="length-axis" sx={{left: `${rulerStartX}px`}} />
+          {rulerLabels.map((label) => (
+            <Typography
+              key={label}
+              variant="caption"
+              className="length-ruler-label"
+              style={{left: `${rulerStartX + label * pixelsPerCM}px`}}
+            >
+              {label}
+            </Typography>
+          ))}
+
+          {positionedCharacters.map((position) => (
+            <LengthFigure
+              key={position.id}
+              {...position}
+              onPositionChange={onPositionChange}
+            />
+          ))}
+        </Box>
+      </Box>
+    </>
+  );
+}

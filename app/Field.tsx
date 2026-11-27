@@ -96,6 +96,8 @@ export function CharacterSettings({id}: {id: number}) {
         imageWidth: rotated.width,
         imageFeetY: 0,
         imageHeadY: rotated.height,
+        imageLengthStartX: 0,
+        imageLengthEndX: rotated.width,
       };
 
       setCharacters([...next]);
@@ -116,6 +118,8 @@ export function CharacterSettings({id}: {id: number}) {
           imageWidth: img.naturalWidth,
           imageFeetY: 0,
           imageHeadY: img.naturalHeight,
+          imageLengthStartX: 0,
+          imageLengthEndX: img.naturalWidth,
         };
 
         setCharacters([...next]);
@@ -144,6 +148,8 @@ export function CharacterSettings({id}: {id: number}) {
         imageWidth: rotated.width,
         imageFeetY: 0,
         imageHeadY: rotated.height,
+        imageLengthStartX: 0,
+        imageLengthEndX: rotated.width,
       };
 
       setCharacters([...next]);

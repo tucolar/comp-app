@@ -1,7 +1,7 @@
 "use client";
 
 import type {ChangeEvent, MouseEvent} from "react";
-import {useContext} from "react";
+import {useContext, useState} from "react";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -13,14 +13,22 @@ import Typography from "@mui/material/Typography";
 
 import {emptyCharacter, CharactersContext, SelectedCharacterContext, type Character} from "./characters";
 
-export function Picker() {
+type PickerProps = {
+  orientation?: "height" | "length";
+};
+
+export function Picker({orientation = "height"}: PickerProps) {
     const {selectedCharacter, setSelectedCharacter} = useContext(SelectedCharacterContext)
     const {characters, setCharacters} = useContext(CharactersContext);
+    const [lengthPickerTarget, setLengthPickerTarget] = useState<"left" | "right">("left");
 
     const isPicked = selectedCharacter != -1;
+    const isLengthPicker = orientation === "length";
     const character = characters[selectedCharacter] || emptyCharacter
     const selectorHeight = 400;
     const scale = selectorHeight / character.imageHeight;
+    const startX = character.imageLengthStartX ?? 0;
+    const endX = character.imageLengthEndX ?? character.imageWidth;
 
     const updateCharacter = (patch: Partial<Character>) => {
         const next = [...characters];
@@ -28,101 +36,160 @@ export function Picker() {
         setCharacters(next);
     };
 
-    const onClickClose = () => {
-        setSelectedCharacter(-1)
-    }
-
     const onChangeHead = (e: ChangeEvent<HTMLInputElement>) => {
         const value = parseInt(e.target.value, 10);
-        updateCharacter({ imageHeadY: value });
+        if (Number.isNaN(value)) return;
+        updateCharacter({ imageHeadY: Math.max(character.imageFeetY + 1, Math.min(value, character.imageHeight)) });
     };
 
     const onChangeFeet = (e: ChangeEvent<HTMLInputElement>) => {
         const value = parseInt(e.target.value, 10);
-        updateCharacter({ imageFeetY: value });
+        if (Number.isNaN(value)) return;
+        updateCharacter({ imageFeetY: Math.min(character.imageHeadY - 1, Math.max(value, 0)) });
     };
 
     const onClickImage = (e: MouseEvent<HTMLImageElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
 
-        const y = selectorHeight - Math.round(e.clientY - rect.top);
+        if (isLengthPicker) {
+            const x = Math.round((e.clientX - rect.left) * character.imageWidth / rect.width);
+            if (lengthPickerTarget === "left") {
+                updateCharacter({imageLengthStartX: Math.max(0, Math.min(x, endX - 1))});
+                setLengthPickerTarget("right");
+            } else {
+                updateCharacter({imageLengthEndX: Math.min(character.imageWidth, Math.max(x, startX + 1))});
+            }
+            return;
+        }
 
+        const y = Math.round(character.imageHeight - (e.clientY - rect.top) * character.imageHeight / rect.height);
 
-        if (y > selectorHeight/2) {
-            updateCharacter({ imageHeadY: Math.round(y / scale) });
+        if (y > character.imageHeight / 2) {
+            updateCharacter({imageHeadY: Math.max(character.imageFeetY + 1, Math.min(y, character.imageHeight))});
         } else {
-            updateCharacter({ imageFeetY: Math.round(y / scale) });
+            updateCharacter({imageFeetY: Math.min(character.imageHeadY - 1, Math.max(y, 0))});
         }
     }
 
     const headOffset = (character.imageHeight - character.imageHeadY) * scale;
     const feetOffset = (character.imageHeight - character.imageFeetY) * scale;
     const lineWidth = character.imageWidth * scale;
+    const startOffset = startX * scale;
+    const endOffset = endX * scale;
+
+    const closePicker = () => {
+        setLengthPickerTarget("left");
+        setSelectedCharacter(-1);
+    };
 
     return (
         <Dialog
             open={isPicked}
-            onClose={() => setSelectedCharacter(-1)}
+            onClose={closePicker}
             maxWidth="sm"
             fullWidth
             aria-labelledby="crop-dialog-title"
         >
             <DialogTitle id="crop-dialog-title" sx={{pb: 0.5}}>
-                Adjust figure crop
+                {isLengthPicker ? "Adjust length boundaries" : "Adjust figure crop"}
             </DialogTitle>
             <DialogContent>
                 <Typography variant="body2" color="text.secondary" sx={{mb: 2}}>
-                    Click near the head and feet to set the figure&apos;s measured height.
+                    {isLengthPicker
+                        ? "Choose an edge, then click the image to set its position."
+                        : "Click near the head and feet to set the figure&apos;s measured height."}
                 </Typography>
+                {isLengthPicker && (
+                    <Stack direction="row" spacing={1} sx={{mb: 2}}>
+                        <Button
+                            variant={lengthPickerTarget === "left" ? "contained" : "outlined"}
+                            onClick={() => setLengthPickerTarget("left")}
+                        >
+                            Pick left edge
+                        </Button>
+                        <Button
+                            variant={lengthPickerTarget === "right" ? "contained" : "outlined"}
+                            onClick={() => setLengthPickerTarget("right")}
+                        >
+                            Pick right edge
+                        </Button>
+                    </Stack>
+                )}
                 <Stack direction="row" spacing={1.5} sx={{mb: 2}}>
                     <TextField
-                        label="Head position"
+                        label={isLengthPicker ? "Left position" : "Head position"}
                         type="number"
                         size="small"
                         fullWidth
-                        value={character.imageHeadY}
-                        onChange={onChangeHead}
+                        value={isLengthPicker ? startX : character.imageHeadY}
+                        onChange={isLengthPicker
+                            ? (event) => {
+                                const value = parseInt(event.target.value, 10);
+                                if (!Number.isNaN(value)) {
+                                    updateCharacter({imageLengthStartX: Math.max(0, Math.min(value, endX - 1))});
+                                }
+                            }
+                            : onChangeHead}
                     />
                     <TextField
-                        label="Feet position"
+                        label={isLengthPicker ? "Right position" : "Feet position"}
                         type="number"
                         size="small"
                         fullWidth
-                        value={character.imageFeetY}
-                        onChange={onChangeFeet}
+                        value={isLengthPicker ? endX : character.imageFeetY}
+                        onChange={isLengthPicker
+                            ? (event) => {
+                                const value = parseInt(event.target.value, 10);
+                                if (!Number.isNaN(value)) {
+                                    updateCharacter({imageLengthEndX: Math.min(character.imageWidth, Math.max(value, startX + 1))});
+                                }
+                            }
+                            : onChangeFeet}
                     />
                 </Stack>
 
                 <div className="picker-image-wrapper">
-                    <img 
-                        src={character.imageUrl} 
-                        alt="selected character" 
-                        width={character.imageWidth * scale} 
-                        height={selectorHeight}
-                        onClick={onClickImage}
-                    ></img>
+                    <div
+                        className="picker-image-canvas"
+                        style={{width: `${lineWidth}px`, height: `${selectorHeight}px`}}
+                    >
+                        <img
+                            src={character.imageUrl}
+                            alt="selected character"
+                            width={lineWidth}
+                            height={selectorHeight}
+                            onClick={onClickImage}
+                        />
 
-                    <div 
-                        className="picker-character-height-line"
-                        style={{
-                            position: 'absolute',
-                            top: `${headOffset}px`,
-                            width: `${lineWidth}px`,
-                        }}
-                    />
-                    <div 
-                        className="picker-character-height-line"
-                        style={{
-                            position: 'absolute',
-                            top: `${feetOffset}px`,
-                            width: `${lineWidth}px`,
-                        }}
-                    />
+                        {isLengthPicker ? (
+                            <>
+                                <div
+                                    className="picker-character-length-line"
+                                    style={{left: `${startOffset}px`, height: `${selectorHeight}px`}}
+                                />
+                                <div
+                                    className="picker-character-length-line"
+                                    style={{left: `${endOffset}px`, height: `${selectorHeight}px`}}
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <div
+                                    className="picker-character-height-line"
+                                    style={{top: `${headOffset}px`, width: `${lineWidth}px`}}
+                                />
+                                <div
+                                    className="picker-character-height-line"
+                                    style={{top: `${feetOffset}px`, width: `${lineWidth}px`}}
+                                />
+                            </>
+                        )}
+                    </div>
 
                 </div>
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2.5}}>
-                <Button onClick={onClickClose}>Done</Button>
+                <Button onClick={closePicker}>Done</Button>
             </DialogActions>
         </Dialog>
     )
