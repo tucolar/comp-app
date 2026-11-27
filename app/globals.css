@@ -69,13 +69,20 @@ body {
 
 .field {
   position: relative;
-  width: '1000px'; 
+  /* width: '1000px';  */
   border: '1px solid #ccc';
 }
 
-.field-settings {
+.field-settings-wrapper {
   z-index: 998;
   position: absolute;
+  background: #fefefe;
+  border-radius: 0.5rem;
+  margin: 10px;
+}
+
+.field-settings {
+  margin: 10px;
 }
 
 .field-background {
@@ -86,7 +93,7 @@ body {
 
 .field-background-floor{
   background: lightgrey;
-  width: 100%;
+  /* width: 100%; */
 }
 
 .field-character {

@@ -386,8 +386,14 @@ export function Field() {
             style={{height: `${fieldHeight+fieldFeetY}px`}}
             onClick={onClickField}
         >
-            <div className="field-settings">
-                <input type="number" value={fieldHeightCM} onChange={onChangeFieldHeightCM}></input>
+            <div className="field-settings-wrapper">
+                <div className="field-settings">
+                    <input type="number" value={fieldHeightCM} onChange={onChangeFieldHeightCM}></input>
+
+                    <div className="field-line-length">
+                        {Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm
+                    </div>
+                </div>
             </div>
 
             <div className="field-background"
@@ -434,8 +440,8 @@ export function Field() {
           position: 'absolute',
           top: 0,
           left: 0,
-          width: '100vw',
-          height: '100vh',
+          width: '100%',
+          height: '100%',
           zIndex: 99,
           pointerEvents: 'none'
                 }}>
@@ -470,10 +476,6 @@ export function Field() {
                 }
             </svg>
             
-
-            <div className="field-line-length">
-                {lineLength / fieldHeight * fieldHeightCM} cm
-            </div>
 
             
             {/* <FieldImage id={0} x={10} />
