@@ -1,13 +1,17 @@
 "use client";
 
 import {useContext, useState} from "react";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 
-import {CharactersContext, emptyCharacter, type Character} from "./characters";
+import {characterImageLibrary, CharactersContext, emptyCharacter, type Character} from "./characters";
 
 type CharacterImageControlsProps = {
   id: number;
@@ -57,6 +61,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
   const imageMirrored = isLengthImage ? character.lengthImageMirrored : character.imageMirrored;
   const [isProcessing, setIsProcessing] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
   const updateCharacter = (patch: Partial<Character>) => {
     const next = [...characters];
@@ -64,7 +69,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     setCharacters(next);
   };
 
-  const replaceImage = (imageUrl: string, width: number, height: number) => {
+  const replaceImage = (imageUrl: string, width: number, height: number, name?: string) => {
     const next = [...characters];
     const previous = next[id] || emptyCharacter;
     const previousImageUrl = isLengthImage ? previous.lengthImageUrl : previous.imageUrl;
@@ -77,6 +82,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
       ...previous,
       ...(isLengthImage
         ? {
+            ...(name ? {lengthName: name} : {}),
             lengthImageUrl: imageUrl,
             lengthImageHeight: height,
             lengthImageWidth: width,
@@ -84,6 +90,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             imageLengthEndX: width,
           }
         : {
+            ...(name ? {name} : {}),
             imageUrl,
             imageHeight: height,
             imageWidth: width,
@@ -93,6 +100,12 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     };
 
     setCharacters(next);
+  };
+
+  const loadLibraryImage = (image: (typeof characterImageLibrary)[number]) => {
+    replaceImage(image.src, image.width, image.height, image.name);
+    setIsLibraryOpen(false);
+    setImageError("");
   };
 
   const onChangeFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,6 +156,14 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
         <Button
           variant="outlined"
           size="small"
+          onClick={() => setIsLibraryOpen(true)}
+          disabled={isProcessing}
+        >
+          Load from library
+        </Button>
+        <Button
+          variant="outlined"
+          size="small"
           onClick={() => void rotateCharacterImage()}
           disabled={isProcessing}
         >
@@ -168,6 +189,48 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
           {imageError}
         </Typography>
       )}
+      <Dialog
+        open={isLibraryOpen}
+        onClose={() => setIsLibraryOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        aria-labelledby={`image-library-title-${id}-${orientation}`}
+      >
+        <DialogTitle id={`image-library-title-${id}-${orientation}`}>
+          Load from library
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{mb: 2}}>
+            Choose a {isLengthImage ? "length" : "height"} image for this figure.
+          </Typography>
+          <Stack direction="row" useFlexGap sx={{flexWrap: "wrap", gap: 1.5}}>
+            {characterImageLibrary.map((image) => (
+              <Button
+                key={image.name}
+                variant="outlined"
+                onClick={() => loadLibraryImage(image)}
+                sx={{
+                  flex: "1 1 110px",
+                  minWidth: 110,
+                  minHeight: 132,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 0.75,
+                  textTransform: "none",
+                }}
+              >
+                <Box
+                  component="img"
+                  src={image.src}
+                  alt=""
+                  sx={{width: 64, height: 84, objectFit: "contain"}}
+                />
+                <Typography variant="body2">{image.name}</Typography>
+              </Button>
+            ))}
+          </Stack>
+        </DialogContent>
+      </Dialog>
     </Stack>
   );
 }

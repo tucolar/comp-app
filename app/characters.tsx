@@ -3,7 +3,26 @@
 import { randomUUID } from "crypto";
 import {createContext} from "react";
 import boltImage from "../public/bolt.png";
+import cardImage from "../public/card.png";
+import cokeBottleImage from "../public/coke-bottle.png";
+import cokeCanImage from "../public/coke-can.png";
+import doorImage from "../public/door.png";
+import energyCanImage from "../public/energy-can.png";
+import milkisImage from "../public/milkis.png";
 import heightImage from "../public/ych.png";
+import heightImage2 from "../public/ych2.png";
+
+export const characterImageLibrary = [
+  {name: "YCH", ...heightImage},
+  {name: "YCH 2", ...heightImage2},
+  {name: "Door", ...doorImage},
+  {name: "Bolt", ...boltImage},
+  {name: "Card", ...cardImage},
+  {name: "Coke bottle", ...cokeBottleImage},
+  {name: "Coke can", ...cokeCanImage},
+  {name: "Energy can", ...energyCanImage},
+  {name: "Milkis", ...milkisImage},
+];
 
 export type Character = {
   name: string;
