@@ -4,11 +4,11 @@ import {useState, type ReactNode} from "react";
 import CssBaseline from "@mui/material/CssBaseline";
 import {ThemeProvider} from "@mui/material/styles";
 
-import {emptyCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters";
+import {newCharacter, emptyField, CharactersContext, SelectedCharacterContext, FieldContext} from "./characters";
 import {theme} from "./theme";
 
 export function Providers({children}: {children: ReactNode}) {
-  const [characters, setCharacters] = useState([emptyCharacter, emptyCharacter]);
+  const [characters, setCharacters] = useState(() => [newCharacter(), newCharacter()]);
   const [selectedCharacter, setSelectedCharacter] = useState(-1);
   const [fieldHeightCM, setFieldHeightCM] = useState(250);
 

@@ -11,7 +11,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
 import {CharacterImageControls} from "./CharacterImageControls";
-import {CharactersContext, SelectedCharacterContext, newCharacter, type Character} from "./characters";
+import {CharactersContext, SelectedCharacterContext, newCharacter, reorderCharacters, type Character} from "./characters";
 import {LengthField} from "./LengthField";
 import {Picker} from "./Picker";
 
@@ -35,6 +35,18 @@ export function LengthComparator() {
 
   const addFigure = () => setCharacters([...characters, newCharacter()]);
 
+  const handleDragStart = (index: number) => (event: React.DragEvent<HTMLButtonElement>) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(index));
+  };
+
+  const handleDrop = (index: number) => (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const draggedIndex = event.dataTransfer.getData("text/plain");
+    if (draggedIndex === "") return;
+    setCharacters(reorderCharacters(characters, Number(draggedIndex), index));
+  };
+
   return (
     <Stack spacing={{xs: 3, md: 4}}>
       <Box>
@@ -52,17 +64,38 @@ export function LengthComparator() {
         sx={{flexWrap: "wrap", alignItems: "stretch", gap: 1.5}}
       >
         {characters.map((character, index) => (
-          <Card key={index} sx={{flex: "1 1 220px", maxWidth: 360}}>
+          <Card
+            key={character.id ?? index}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+            }}
+            onDrop={handleDrop(index)}
+            sx={{flex: "1 1 220px", maxWidth: 360}}
+          >
             <CardContent sx={{p: 2, "&:last-child": {pb: 2}}}>
               <Stack spacing={1.5}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{fontWeight: 700}}>
-                    FIGURE {index + 1}
-                  </Typography>
-                  <Typography variant="subtitle1" sx={{fontWeight: 650}}>
-                    {character.lengthName || `Figure ${index + 1}`}
-                  </Typography>
-                </Box>
+                <Stack direction="row" spacing={1} sx={{alignItems: "center"}}>
+                  <Button
+                    color="inherit"
+                    size="small"
+                    draggable
+                    onDragStart={handleDragStart(index)}
+                    aria-label={`Drag to reorder figure ${index + 1}`}
+                    title="Drag to reorder"
+                    sx={{minWidth: 32, px: 0.75, cursor: "grab"}}
+                  >
+                    ⠿
+                  </Button>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" sx={{fontWeight: 700}}>
+                      FIGURE {index + 1}
+                    </Typography>
+                    <Typography variant="subtitle1" sx={{fontWeight: 650}}>
+                      {character.lengthName || `Figure ${index + 1}`}
+                    </Typography>
+                  </Box>
+                </Stack>
                 <CharacterImageControls id={index} orientation="length" />
                 <TextField
                   type="number"

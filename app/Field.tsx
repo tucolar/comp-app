@@ -15,7 +15,17 @@ import Typography from "@mui/material/Typography";
 import {emptyCharacter, CharactersContext, SelectedCharacterContext, FieldContext, type Character} from "./characters";
 import {CharacterImageControls} from "./CharacterImageControls";
 
-export function CharacterSettings({id}: {id: number}) {
+export function CharacterSettings({
+  id,
+  onDragStart,
+  onDragOver,
+  onDrop,
+}: {
+  id: number;
+  onDragStart: React.DragEventHandler<HTMLButtonElement>;
+  onDragOver: React.DragEventHandler<HTMLDivElement>;
+  onDrop: React.DragEventHandler<HTMLDivElement>;
+}) {
 
   const {setSelectedCharacter} = useContext(SelectedCharacterContext);
 
@@ -44,7 +54,11 @@ export function CharacterSettings({id}: {id: number}) {
   };
   
   return (
-    <Card sx={{flex: {xs: "1 1 100%", sm: "1 1 320px"}, maxWidth: {sm: 430}}}>
+    <Card
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      sx={{flex: {xs: "1 1 100%", sm: "1 1 320px"}, maxWidth: {sm: 430}}}
+    >
       <CardContent sx={{p: 2.5, "&:last-child": {pb: 2.5}}}>
         <Stack spacing={2.25}>
           <Stack direction="row" spacing={1.5} sx={{alignItems: "center"}}>
@@ -60,6 +74,17 @@ export function CharacterSettings({id}: {id: number}) {
                 bgcolor: "#f0f5f3",
               }}
             />
+            <Button
+              color="inherit"
+              size="small"
+              draggable
+              onDragStart={onDragStart}
+              aria-label={`Drag to reorder figure ${id + 1}`}
+              title="Drag to reorder"
+              sx={{minWidth: 32, px: 0.75, cursor: "grab"}}
+            >
+              ⠿
+            </Button>
             <Box sx={{minWidth: 0, flex: 1}}>
               <Typography variant="caption" color="text.secondary" sx={{fontWeight: 650}}>
                 FIGURE {id + 1}

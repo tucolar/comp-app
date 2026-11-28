@@ -1,6 +1,5 @@
 "use client";
 
-import { randomUUID } from "crypto";
 import {createContext} from "react";
 import boltImage from "../public/bolt.png";
 import cardImage from "../public/card.png";
@@ -25,6 +24,7 @@ export const characterImageLibrary = [
 ];
 
 export type Character = {
+  id?: string;
   name: string;
   heightCM: number;
   imageUrl: string;
@@ -62,8 +62,28 @@ export const emptyCharacter: Character = {
   imageLengthEndX: 795,
 }
 
-export function newCharacter() {
-    return {...emptyCharacter, ...{id: randomUUID}}
+export function newCharacter(): Character {
+    return {...emptyCharacter, id: globalThis.crypto.randomUUID()};
+}
+
+export function reorderCharacters(characters: Character[], fromIndex: number, toIndex: number) {
+  if (
+    !Number.isInteger(fromIndex)
+    || !Number.isInteger(toIndex)
+    || fromIndex === toIndex
+    || fromIndex < 0
+    || toIndex < 0
+    || fromIndex >= characters.length
+    || toIndex >= characters.length
+  ) {
+    return characters;
+  }
+
+  const next = [...characters];
+  const [movedCharacter] = next.splice(fromIndex, 1);
+  if (!movedCharacter) return characters;
+  next.splice(toIndex, 0, movedCharacter);
+  return next;
 }
 
 export const emptyField = {

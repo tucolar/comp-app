@@ -8,7 +8,7 @@ import CardContent from "@mui/material/CardContent";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
-import {CharactersContext, newCharacter} from "./characters";
+import {CharactersContext, newCharacter, reorderCharacters} from "./characters";
 import {Picker} from "./Picker";
 import {Field, CharacterSettings} from "./Field";
 
@@ -19,6 +19,18 @@ export function Comparator() {
     const onClickAdd = () => {
         setCharacters([...characters, newCharacter()]);
     }
+
+    const handleDragStart = (index: number) => (event: React.DragEvent<HTMLButtonElement>) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(index));
+    };
+
+    const handleDrop = (index: number) => (event: React.DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        const draggedIndex = event.dataTransfer.getData("text/plain");
+        if (draggedIndex === "") return;
+        setCharacters(reorderCharacters(characters, Number(draggedIndex), index));
+    };
     
     return (
         <Stack spacing={{xs: 3, md: 4}}>
@@ -42,7 +54,16 @@ export function Comparator() {
                 }}
             >
                 {characters.map((character, index) => (
-                    <CharacterSettings key={index} id={index} />
+                    <CharacterSettings
+                        key={character.id ?? index}
+                        id={index}
+                        onDragStart={handleDragStart(index)}
+                        onDragOver={(event) => {
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = "move";
+                        }}
+                        onDrop={handleDrop(index)}
+                    />
                 ))}
 
                 <Card
