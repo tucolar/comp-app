@@ -76,6 +76,18 @@ export function LengthComparator() {
             <CardContent sx={{p: 2, "&:last-child": {pb: 2}}}>
               <Stack spacing={1.5}>
                 <Stack direction="row" spacing={1} sx={{alignItems: "center"}}>
+                  <Box
+                    component="img"
+                    src={character.lengthImageUrl}
+                    alt=""
+                    sx={{
+                      width: 52,
+                      height: 64,
+                      objectFit: "contain",
+                      borderRadius: 2,
+                      bgcolor: "#f0f5f3",
+                    }}
+                  />
                   <Button
                     color="inherit"
                     size="small"
@@ -87,13 +99,18 @@ export function LengthComparator() {
                   >
                     ⠿
                   </Button>
-                  <Box>
+                  <Box sx={{minWidth: 0, flex: 1}}>
                     <Typography variant="caption" color="text.secondary" sx={{fontWeight: 700}}>
                       FIGURE {index + 1}
                     </Typography>
-                    <Typography variant="subtitle1" sx={{fontWeight: 650}}>
-                      {character.lengthName || `Figure ${index + 1}`}
-                    </Typography>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      variant="standard"
+                      value={character.lengthName}
+                      onChange={(event) => updateCharacter(index, {lengthName: event.target.value})}
+                      slotProps={{htmlInput: {"aria-label": `Figure ${index + 1} name`}}}
+                    />
                   </Box>
                 </Stack>
                 <CharacterImageControls id={index} orientation="length" />
