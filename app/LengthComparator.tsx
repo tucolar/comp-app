@@ -33,6 +33,13 @@ export function LengthComparator() {
     }
   };
 
+  const onChangeLengthOffset = (index: number, value: string) => {
+    const offset = Number(value);
+    if (Number.isFinite(offset)) {
+      updateCharacter(index, {lengthFieldX: offset});
+    }
+  };
+
   const addFigure = () => setCharacters([...characters, newCharacter()]);
 
   const handleDragStart = (index: number) => (event: React.DragEvent<HTMLButtonElement>) => {
@@ -123,6 +130,18 @@ export function LengthComparator() {
                   slotProps={{
                     input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
                     htmlInput: {min: 0.1, step: "any"},
+                  }}
+                  fullWidth
+                />
+                <TextField
+                  type="number"
+                  size="small"
+                  label="X offset"
+                  value={character.lengthFieldX ?? 0}
+                  onChange={(event) => onChangeLengthOffset(index, event.target.value)}
+                  slotProps={{
+                    input: {endAdornment: <InputAdornment position="end">px</InputAdornment>},
+                    htmlInput: {step: "any"},
                   }}
                   fullWidth
                 />

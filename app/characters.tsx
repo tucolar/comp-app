@@ -40,6 +40,8 @@ export type Character = {
   imageLengthStartX: number;
   imageLengthEndX: number;
   fieldX?: number;
+  fieldY?: number;
+  lengthFieldX?: number;
   lengthFieldY?: number;
   imageMirrored?: boolean;
   lengthImageMirrored?: boolean;

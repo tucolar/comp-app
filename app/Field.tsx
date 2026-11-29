@@ -43,8 +43,14 @@ export function CharacterSettings({
   };
 
   const onChangeHeight = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value, 10);
-    updateCharacter({ heightCM: Number.isNaN(value) ? emptyCharacter.heightCM : value });
+    if (e.target.value === "") return;
+    const value = Number(e.target.value);
+    if (Number.isFinite(value)) updateCharacter({heightCM: value});
+  };
+
+  const onChangeFieldY = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Number(e.target.value);
+    if (Number.isFinite(value)) updateCharacter({fieldY: value});
   };
 
   const closeCharacter = () => {
@@ -117,7 +123,22 @@ export function CharacterSettings({
               value={character.heightCM}
               onChange={onChangeHeight}
               sx={{flex: 1, minWidth: 100}}
-              slotProps={{input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>}}}
+              slotProps={{
+                input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+                htmlInput: {step: "any"},
+              }}
+            />
+            <TextField
+              label="Y offset"
+              type="number"
+              size="small"
+              value={character.fieldY ?? 0}
+              onChange={onChangeFieldY}
+              sx={{flex: 1, minWidth: 100}}
+              slotProps={{
+                input: {endAdornment: <InputAdornment position="end">px</InputAdornment>},
+                htmlInput: {step: "any"},
+              }}
             />
             <Button
               variant="contained"
@@ -171,7 +192,7 @@ function FieldImage({
   const height = imageHeightY * scale; // Height of the image scaled to character's height
   const width = imageHeightX * scale;
 
-  const yOffset = fieldHeight - y - height ; // Adjust Y coordinate to position the image correctly within the field
+  const yOffset = fieldHeight - y - height + (character.fieldY ?? 0);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggable) return;
@@ -277,8 +298,8 @@ export function Field() {
     const pxPer100cm = (100 / fieldHeightCM) * fieldHeight;
 
     const onChangeFieldHeightCM = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = parseInt(e.target.value, 10);
-        if (!Number.isNaN(value) && value > 0) setFieldHeightCM(value);
+        const value = Number(e.target.value);
+        if (Number.isFinite(value) && value > 0) setFieldHeightCM(value);
     }
 
     const onCharacterPositionChange = (id: number, fieldX: number) => {
@@ -337,7 +358,10 @@ export function Field() {
                   value={fieldHeightCM}
                   onChange={onChangeFieldHeightCM}
                   sx={{width: 132}}
-                  slotProps={{input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>}}}
+                  slotProps={{
+                    input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+                    htmlInput: {min: 0.1, step: "any"},
+                  }}
                 />
                 <Box sx={{minWidth: 70}}>
                   <Typography variant="caption" color="text.secondary">Distance</Typography>

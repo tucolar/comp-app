@@ -140,7 +140,13 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     return {
       positions: [
         ...result.positions,
-        {id, left: rulerStartX - visualStartX * imageScale, top, scale: imageScale, height},
+        {
+          id,
+          left: rulerStartX - visualStartX * imageScale + (character.lengthFieldX ?? 0),
+          top,
+          scale: imageScale,
+          height,
+        },
       ],
       nextDefaultTop: Math.max(result.nextDefaultTop, top + height + 64),
     };
