@@ -5,7 +5,7 @@ import type {Dispatch, SetStateAction} from "react";
 import Box from "@mui/material/Box";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
-import Stack from "@mui/material/Stack";
+import Paper from "@mui/material/Paper";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -150,7 +150,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
       ],
       nextDefaultTop: Math.max(result.nextDefaultTop, top + height + 64),
     };
-  }, {positions: [], nextDefaultTop: 72});
+  }, {positions: [], nextDefaultTop: 128});
   const positionedCharacters = layout.positions;
   const fieldHeightPx = Math.max(fieldHeight * 2, layout.nextDefaultTop + 32, 1000);
 
@@ -193,44 +193,6 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
 
   return (
     <>
-      <Stack direction="row" spacing={2} useFlexGap sx={{flexWrap: "wrap", alignItems: "center", mb: 1.5}}>
-        <TextField
-          label="Ruler length"
-          type="number"
-          size="small"
-          value={scaleLengthCM}
-          onChange={onChangeScale}
-          sx={{width: 160}}
-          slotProps={{
-            input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
-            htmlInput: {min: 1, step: "any"},
-          }}
-        />
-        <Box>
-          <Typography variant="caption" color="text.secondary">Distance</Typography>
-          <Typography variant="body2" sx={{fontWeight: 700}}>
-            {isRulerEnabled
-              ? rulerPoints.length === 2
-                ? `${Math.round(measuredLengthCM * 10) / 10} cm`
-                : "Click twice to measure"
-              : "Drag figures to arrange"}
-          </Typography>
-        </Box>
-        <FormControlLabel
-          control={
-            <Switch
-              size="small"
-              checked={isRulerEnabled}
-              onChange={(event) => {
-                setIsRulerEnabled(event.target.checked);
-                setRulerPoints([]);
-              }}
-            />
-          }
-          label={<Typography variant="body2">{isRulerEnabled ? "Ruler mode" : "Drag mode"}</Typography>}
-          sx={{mr: 0}}
-        />
-      </Stack>
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
         <Box
           className="length-field"
@@ -257,6 +219,59 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
             backgroundPosition: `${rulerStartX}px 0, ${rulerStartX}px 0`,
           }}
         >
+          <Paper
+            elevation={2}
+            sx={{
+              position: "absolute",
+              top: 12,
+              left: 12,
+              zIndex: 100,
+              p: 1.25,
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              border: "1px solid",
+              borderColor: "divider",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <TextField
+              label="Ruler length"
+              type="number"
+              size="small"
+              value={scaleLengthCM}
+              onChange={onChangeScale}
+              sx={{width: 150}}
+              slotProps={{
+                input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+                htmlInput: {min: 1, step: "any"},
+              }}
+            />
+            <Box sx={{minWidth: 100}}>
+              <Typography variant="caption" color="text.secondary">Distance</Typography>
+              <Typography variant="body2" sx={{fontWeight: 700}}>
+                {isRulerEnabled
+                  ? rulerPoints.length === 2
+                    ? `${Math.round(measuredLengthCM * 10) / 10} cm`
+                    : "Click twice to measure"
+                  : "Drag figures to arrange"}
+              </Typography>
+            </Box>
+            <FormControlLabel
+              control={
+                <Switch
+                  size="small"
+                  checked={isRulerEnabled}
+                  onChange={(event) => {
+                    setIsRulerEnabled(event.target.checked);
+                    setRulerPoints([]);
+                  }}
+                />
+              }
+              label={<Typography variant="body2">{isRulerEnabled ? "Ruler mode" : "Drag mode"}</Typography>}
+              sx={{mr: 0}}
+            />
+          </Paper>
           <Box className="length-negative-floor" sx={{width: `${rulerStartX}px`}} />
           <Box className="length-axis" sx={{left: `${rulerStartX}px`}} />
           {rulerLabels.map((label) => (

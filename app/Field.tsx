@@ -331,7 +331,7 @@ export function Field() {
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
         <Box
             className="field"
-            sx={{minWidth: 720, bgcolor: "#fbfcfc", borderRadius: 2, overflow: "hidden"}}
+            sx={{minWidth: 720}}
             style={{height: `${fieldHeight+fieldFeetY}px`}}
             onClick={onClickField}
         >
@@ -395,15 +395,15 @@ export function Field() {
                     to top,
                     transparent 0,
                     transparent ${pxPer10cm - 1}px,
-                    rgba(0,0,0,0.15) ${pxPer10cm - 1}px,
-                    rgba(0,0,0,0.15) ${pxPer10cm}px
+                    rgba(0,0,0,0.12) ${pxPer10cm - 1}px,
+                    rgba(0,0,0,0.12) ${pxPer10cm}px
                     ),
                     repeating-linear-gradient(
                     to top,
                     transparent 0,
                     transparent ${pxPer100cm - 1}px,
-                    rgba(0,0,0,0.45) ${pxPer100cm - 1}px,
-                    rgba(0,0,0,0.45) ${pxPer100cm}px
+                    rgba(0,0,0,0.34) ${pxPer100cm - 1}px,
+                    rgba(0,0,0,0.34) ${pxPer100cm}px
                     )
                 `, }}>
             </div>
