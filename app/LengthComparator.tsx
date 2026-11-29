@@ -54,7 +54,7 @@ export function LengthComparator() {
           Length chart
         </Typography>
         <Typography color="text.secondary">
-          Compare object lengths on a vertical field. Drag figures up or down to arrange them.
+          Compare object lengths on a vertical field. Drag figures to arrange them; click twice to measure a distance.
         </Typography>
       </Box>
 

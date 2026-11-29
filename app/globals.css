@@ -197,24 +197,6 @@ body {
   pointer-events: none;
 }
 
-.length-character-mark::before,
-.length-character-mark::after {
-  position: absolute;
-  left: -5px;
-  width: 12px;
-  height: 2px;
-  background: #e18b52;
-  content: "";
-}
-
-.length-character-mark::before {
-  top: 0;
-}
-
-.length-character-mark::after {
-  bottom: 0;
-}
-
 .length-character-value {
   position: absolute;
   z-index: 2;

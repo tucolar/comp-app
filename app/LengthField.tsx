@@ -1,9 +1,12 @@
 "use client";
 
-import {useContext, useRef} from "react";
+import {useContext, useRef, useState} from "react";
 import type {Dispatch, SetStateAction} from "react";
 import Box from "@mui/material/Box";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
+import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
@@ -28,8 +31,12 @@ function LengthFigure({
   top,
   scale,
   height,
+  isDraggable,
   onPositionChange,
-}: PositionedCharacter & {onPositionChange: (id: number, top: number) => void}) {
+}: PositionedCharacter & {
+  isDraggable: boolean;
+  onPositionChange: (id: number, top: number) => void;
+}) {
   const {characters} = useContext(CharactersContext);
   const character = characters[id];
   const dragStart = useRef<{pointerId: number; clientY: number; top: number} | null>(null);
@@ -43,6 +50,7 @@ function LengthFigure({
   const labelY = Math.max(0, height / 2 - 12);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggable) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -50,6 +58,7 @@ function LengthFigure({
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggable) return;
     const start = dragStart.current;
     if (!start || start.pointerId !== event.pointerId) return;
     onPositionChange(id, Math.max(0, start.top + event.clientY - start.clientY));
@@ -103,6 +112,8 @@ function LengthFigure({
 export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps) {
   const {characters, setCharacters} = useContext(CharactersContext);
   const {fieldHeight} = useContext(FieldContext);
+  const [rulerPoints, setRulerPoints] = useState<{x: number; y: number}[]>([]);
+  const [isRulerEnabled, setIsRulerEnabled] = useState(false);
   const rulerWidth = 720;
   const rulerStartX = 112;
   const fieldWidth = rulerStartX + rulerWidth + 96;
@@ -142,6 +153,23 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     if (Number.isFinite(value) && value > 0) setScaleLengthCM(value);
   };
 
+  const onClickField = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isRulerEnabled) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const point = {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+    };
+    setRulerPoints((points) => points.length > 1 ? [point] : [...points, point]);
+  };
+
+  const measuredLengthCM = rulerPoints.length === 2
+    ? Math.hypot(
+      rulerPoints[1].x - rulerPoints[0].x,
+      rulerPoints[1].y - rulerPoints[0].y,
+    ) / pixelsPerCM
+    : 0;
+
   const onPositionChange = (id: number, top: number) => {
     const next = [...characters];
     const imageHeight = positionedCharacters[id]?.height ?? 0;
@@ -159,21 +187,48 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
 
   return (
     <>
-      <TextField
-        label="Ruler length"
-        type="number"
-        size="small"
-        value={scaleLengthCM}
-        onChange={onChangeScale}
-        sx={{width: 160, mb: 1.5}}
-        slotProps={{
-          input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
-          htmlInput: {min: 1, step: "any"},
-        }}
-      />
+      <Stack direction="row" spacing={2} useFlexGap sx={{flexWrap: "wrap", alignItems: "center", mb: 1.5}}>
+        <TextField
+          label="Ruler length"
+          type="number"
+          size="small"
+          value={scaleLengthCM}
+          onChange={onChangeScale}
+          sx={{width: 160}}
+          slotProps={{
+            input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+            htmlInput: {min: 1, step: "any"},
+          }}
+        />
+        <Box>
+          <Typography variant="caption" color="text.secondary">Distance</Typography>
+          <Typography variant="body2" sx={{fontWeight: 700}}>
+            {isRulerEnabled
+              ? rulerPoints.length === 2
+                ? `${Math.round(measuredLengthCM * 10) / 10} cm`
+                : "Click twice to measure"
+              : "Drag figures to arrange"}
+          </Typography>
+        </Box>
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              checked={isRulerEnabled}
+              onChange={(event) => {
+                setIsRulerEnabled(event.target.checked);
+                setRulerPoints([]);
+              }}
+            />
+          }
+          label={<Typography variant="body2">{isRulerEnabled ? "Ruler mode" : "Drag mode"}</Typography>}
+          sx={{mr: 0}}
+        />
+      </Stack>
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
         <Box
           className="length-field"
+          onClick={onClickField}
           style={{
             width: `${fieldWidth}px`,
             height: `${fieldHeightPx}px`,
@@ -213,9 +268,44 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
             <LengthFigure
               key={position.id}
               {...position}
+              isDraggable={!isRulerEnabled}
               onPositionChange={onPositionChange}
             />
           ))}
+          <svg
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              zIndex: 4,
+              pointerEvents: "none",
+            }}
+          >
+            {rulerPoints.length === 2 && (
+              <line
+                x1={rulerPoints[0].x}
+                y1={rulerPoints[0].y}
+                x2={rulerPoints[1].x}
+                y2={rulerPoints[1].y}
+                stroke="#ff3b30"
+                strokeWidth="2"
+              />
+            )}
+            {rulerPoints.map((point, index) => (
+              <circle
+                key={index}
+                cx={point.x}
+                cy={point.y}
+                r={3}
+                fill="#007aff"
+                stroke="#ffffff"
+                strokeWidth="2"
+              />
+            ))}
+          </svg>
         </Box>
       </Box>
     </>

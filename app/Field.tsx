@@ -6,9 +6,11 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
@@ -132,7 +134,17 @@ export function CharacterSettings({
 }
 
 
-function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositionChange: (id: number, x: number) => void}) {
+function FieldImage({
+  id,
+  x,
+  isDraggable,
+  onPositionChange,
+}: {
+  id: number;
+  x: number;
+  isDraggable: boolean;
+  onPositionChange: (id: number, x: number) => void;
+}) {
 
   const {fieldHeightCM, fieldHeight} = useContext(FieldContext)
 
@@ -162,6 +174,7 @@ function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositio
   const yOffset = fieldHeight - y - height ; // Adjust Y coordinate to position the image correctly within the field
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggable) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -169,6 +182,7 @@ function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositio
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggable) return;
     const start = dragStart.current;
     if (!start || start.pointerId !== event.pointerId) return;
     onPositionChange(id, Math.max(0, start.left + event.clientX - start.clientX));
@@ -191,7 +205,6 @@ function FieldImage({id, x, onPositionChange}: {id: number; x: number; onPositio
   return (
     <div 
         className="field-character"
-        onClick={(event) => event.stopPropagation()}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={stopDragging}
@@ -254,6 +267,7 @@ export function Field() {
 
     const [line, setLine] = useState<{x: number; y: number}[]>([])
     const [lineLength, setLineLength] = useState(0)
+    const [isRulerEnabled, setIsRulerEnabled] = useState(false)
 
 
 
@@ -274,29 +288,22 @@ export function Field() {
     };
 
     const onClickField = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (!isRulerEnabled) return;
         const rect = e.currentTarget.getBoundingClientRect();
 
         // Координаты клика в пикселях от левого верхнего угла картинки
         const x = Math.round(e.clientX - rect.left);
         const y = Math.round(e.clientY - rect.top);
 
-        console.log(x, y, line)
-
-        
-
         if (line.length > 1) {
-            setLine([]);
+          setLine([]);
+          setLineLength(0);
         } else {
-            setLine([...line, {x: x, y: y}]);
-
-            console.log(line)
-
-            if (line.length > 0) {
-                setLineLength(getDistance(line[0], {x:x, y:y}))
-            }
-
+          setLine([...line, {x, y}]);
+          if (line.length > 0) {
+            setLineLength(getDistance(line[0], {x, y}));
+          }
         }
-
     }
 
     return (
@@ -335,9 +342,26 @@ export function Field() {
                 <Box sx={{minWidth: 70}}>
                   <Typography variant="caption" color="text.secondary">Distance</Typography>
                   <Typography variant="body2" sx={{fontWeight: 700}}>
-                    {Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm
+                    {isRulerEnabled && line.length < 2
+                      ? "Click twice to measure"
+                      : `${Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm`}
                   </Typography>
                 </Box>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size="small"
+                      checked={isRulerEnabled}
+                      onChange={(event) => {
+                        setIsRulerEnabled(event.target.checked);
+                        setLine([]);
+                        setLineLength(0);
+                      }}
+                    />
+                  }
+                  label={<Typography variant="body2">{isRulerEnabled ? "Ruler mode" : "Drag mode"}</Typography>}
+                  sx={{mr: 0}}
+                />
             </Paper>
 
             <div className="field-background"
@@ -373,7 +397,13 @@ export function Field() {
 
                     return (
                         // <CharacterSettings key={index} id={index} />
-                        <FieldImage key={index} id={index} x={x} onPositionChange={onCharacterPositionChange}></FieldImage>
+                        <FieldImage
+                          key={index}
+                          id={index}
+                          x={x}
+                          isDraggable={!isRulerEnabled}
+                          onPositionChange={onCharacterPositionChange}
+                        />
         
                     )
                 })
