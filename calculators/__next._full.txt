@@ -1,36 +1,39 @@
 1:"$Sreact.fragment"
-2:"/comp-app/_next/static/chunks/0wiohe6l92ogo.js"
+2:"/comp-app/_next/static/chunks/2ra66qce_02bw.js"
 3:"/comp-app/_next/static/chunks/35g0gsybo92r1.js"
-4:I[26321,["$2","$3"],"default"]
-5:I[84654,["$2","$3"],"Providers"]
-6:I[39756,["$2","$3"],"default"]
-7:I[37457,["$2","$3"],"default"]
-b:"/comp-app/_next/static/chunks/2njogn9s8w4n9.js"
-c:"/comp-app/_next/static/chunks/3zrk3_kglxu9y.js"
-d:I[36729,["$2","$3","$b","$c"],"default"]
-e:I[34125,["$2","$3","$b","$c"],"SiteHeader"]
-f:I[66919,["$2","$3","$b","$c"],"default"]
-10:I[64550,["$2","$3","$b","$c"],"default"]
-11:I[53488,["$2","$3","$b","$c"],"default"]
-12:I[44877,["$2","$3","$b","$c"],"DrainCalculator"]
-13:"WeightCalculator"
-14:I[72962,["$2","$3","$b","$c"],"$13"]
-15:I[97367,["$2","$3"],"OutletBoundary"]
-16:"$Sreact.suspense"
-18:"ViewportBoundary"
-19:I[97367,["$2","$3"],"$18"]
-1b:"MetadataBoundary"
-1c:I[97367,["$2","$3"],"$1b"]
-1e:I[68027,["$2","$3"],"default",1]
+4:"/comp-app/_next/static/chunks/0t68pcpea3u57.js"
+5:I[26321,["$2","$3","$4"],"default"]
+6:I[84654,["$2","$3","$4"],"Providers"]
+7:I[39756,["$2","$3","$4"],"default"]
+8:I[37457,["$2","$3","$4"],"default"]
+9:"GoogleTagManager"
+a:I[19598,["$2","$3","$4"],"$9"]
+e:"/comp-app/_next/static/chunks/2njogn9s8w4n9.js"
+f:"/comp-app/_next/static/chunks/3zrk3_kglxu9y.js"
+10:I[36729,["$2","$3","$4","$e","$f"],"default"]
+11:I[34125,["$2","$3","$4","$e","$f"],"SiteHeader"]
+12:I[66919,["$2","$3","$4","$e","$f"],"default"]
+13:I[64550,["$2","$3","$4","$e","$f"],"default"]
+14:I[53488,["$2","$3","$4","$e","$f"],"default"]
+15:I[44877,["$2","$3","$4","$e","$f"],"DrainCalculator"]
+16:"WeightCalculator"
+17:I[72962,["$2","$3","$4","$e","$f"],"$16"]
+18:I[97367,["$2","$3","$4"],"OutletBoundary"]
+19:"$Sreact.suspense"
+1b:"ViewportBoundary"
+1c:I[97367,["$2","$3","$4"],"$1b"]
+1e:"MetadataBoundary"
+1f:I[97367,["$2","$3","$4"],"$1e"]
+21:I[68027,["$2","$3","$4"],"default",1]
 :HL["/comp-app/_next/static/chunks/0__ip5yt9izfs.css","style"]
 :HL["/comp-app/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/comp-app/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-9:X
-a:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$Ld",null,{"sx":{"minHeight":"100vh","bgcolor":"background.default"},"children":[["$","$Le",null,{"activePage":"calculators"}],["$","$Lf",null,{"maxWidth":"xl","sx":{"py":{"xs":3,"md":5}},"children":["$","$L10",null,{"spacing":{"xs":3,"md":4},"children":[["$","$Ld",null,{"children":[["$","$L11",null,{"variant":"h4","component":"h1","sx":{"fontWeight":750,"letterSpacing":"-0.035em"},"children":"Calculators"}],["$","$L11",null,{"color":"text.secondary","children":"Calculate size changes and estimate weight at a new size."}]]}],["$","$L12",null,{}],["$","$L14",null,{}]]}]}]]}],[["$","script","script-0",{"src":"/comp-app/_next/static/chunks/2njogn9s8w4n9.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/comp-app/_next/static/chunks/3zrk3_kglxu9y.js","async":true,"nonce":"$undefined"}]],["$","$L15",null,{"children":["$","$16",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":false,"v":null}}]]
-8:[["children",{"s":"calculators","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$9"},"c":"$Qa"}]]
-0:{"P":null,"c":["","calculators"],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/comp-app/_next/static/chunks/0__ip5yt9izfs.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/comp-app/_next/static/chunks/0wiohe6l92ogo.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/comp-app/_next/static/chunks/35g0gsybo92r1.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"T19VSG_variable _8Li5zG_variable","children":["$","body",null,{"children":["$","$L4",null,{"children":["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]}]]}],"p":false,"v":null},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L19",null,{"children":"$L1a"}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$16",null,{"name":"Next.Metadata","children":"$L1d"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1e",[["$","link","0",{"rel":"stylesheet","href":"/comp-app/_next/static/chunks/0__ip5yt9izfs.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"CnvBHjTYWiEXQASDWPCo0"}
-9:C
-1a:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
-1f:I[27201,["$2","$3"],"IconMark"]
-17:null
-1d:[["$","title","0",{"children":"Comp-App | Figure comparison studio"}],["$","meta","1",{"name":"description","content":"Compare figure heights and lengths with a visual scale, or calculate size and weight changes."}],["$","link","2",{"rel":"icon","href":"/comp-app/favicon.ico?favicon.05aiydsnryszg.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1f","3",{}]]
+c:X
+d:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L10",null,{"sx":{"minHeight":"100vh","bgcolor":"background.default"},"children":[["$","$L11",null,{"activePage":"calculators"}],["$","$L12",null,{"maxWidth":"xl","sx":{"py":{"xs":3,"md":5}},"children":["$","$L13",null,{"spacing":{"xs":3,"md":4},"children":[["$","$L10",null,{"children":[["$","$L14",null,{"variant":"h4","component":"h1","sx":{"fontWeight":750,"letterSpacing":"-0.035em"},"children":"Calculators"}],["$","$L14",null,{"color":"text.secondary","children":"Calculate size changes and estimate weight at a new size."}]]}],["$","$L15",null,{}],["$","$L17",null,{}]]}]}]]}],[["$","script","script-0",{"src":"/comp-app/_next/static/chunks/2njogn9s8w4n9.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/comp-app/_next/static/chunks/3zrk3_kglxu9y.js","async":true,"nonce":"$undefined"}]],["$","$L18",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1a"}]}]]}],"p":false,"v":null}}]]
+b:[["children",{"s":"calculators","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L7",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L8",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$c"},"c":"$Qd"}]]
+0:{"P":null,"c":["","calculators"],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/comp-app/_next/static/chunks/0__ip5yt9izfs.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/comp-app/_next/static/chunks/2ra66qce_02bw.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/comp-app/_next/static/chunks/35g0gsybo92r1.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/comp-app/_next/static/chunks/0t68pcpea3u57.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"T19VSG_variable _8Li5zG_variable","children":["$","body",null,{"children":[["$","$L5",null,{"children":["$","$L6",null,{"children":["$","$L7",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L8",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}],["$","$La",null,{"gtmId":"GTM-N93SH6DB"}]]}]}]]}],"p":false,"v":null},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1c",null,{"children":"$L1d"}],["$","$L1f",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":"$L20"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$21",[["$","link","0",{"rel":"stylesheet","href":"/comp-app/_next/static/chunks/0__ip5yt9izfs.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"xLyA2Snz1dpB1ngXJXZ5h"}
+c:C
+1d:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+22:I[27201,["$2","$3","$4"],"IconMark"]
+1a:null
+20:[["$","title","0",{"children":"Comp-App | Figure comparison studio"}],["$","meta","1",{"name":"description","content":"Compare figure heights and lengths with a visual scale, or calculate size and weight changes."}],["$","link","2",{"rel":"icon","href":"/comp-app/favicon.ico?favicon.05aiydsnryszg.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L22","3",{}]]
