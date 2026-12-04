@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {AppRouterCacheProvider} from "@mui/material-nextjs/v16-appRouter";
 import { Geist, Geist_Mono } from "next/font/google";
 import {Providers} from "./Providers";
-import {GoogleAnalytics} from "@next/third-parties/google";
+import {CookieConsent} from "./CookieConsent";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,9 +25,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         <AppRouterCacheProvider>
-          <Providers>{children}</Providers>
+          <Providers>
+            {children}
+            <CookieConsent />
+          </Providers>
         </AppRouterCacheProvider>
-        <GoogleAnalytics gaId="G-YQYWTXZBX5" />
       </body>
     </html>
   );
