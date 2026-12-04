@@ -7,7 +7,7 @@ import {SiteHeader} from "../SiteHeader";
 export default function LengthPage() {
   return (
     <Box sx={{minHeight: "100vh", bgcolor: "background.default"}}>
-      <SiteHeader activeChart="length" />
+      <SiteHeader activePage="length" />
       <Container maxWidth="xl" sx={{py: {xs: 3, md: 5}}}>
         <LengthComparator />
       </Container>

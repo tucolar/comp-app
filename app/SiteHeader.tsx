@@ -8,10 +8,10 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 type SiteHeaderProps = {
-  activeChart: "height" | "length" | "drain";
+  activePage: "height" | "length" | "calculators";
 };
 
-export function SiteHeader({activeChart}: SiteHeaderProps) {
+export function SiteHeader({activePage}: SiteHeaderProps) {
   const router = useRouter();
 
   return (
@@ -58,30 +58,30 @@ export function SiteHeader({activeChart}: SiteHeaderProps) {
           <Stack direction="row" useFlexGap sx={{flexWrap: "wrap", gap: 1}}>
             <Button
               color="inherit"
-              variant={activeChart === "height" ? "contained" : "text"}
+              variant={activePage === "height" ? "contained" : "text"}
               onClick={() => router.push("/")}
-              aria-current={activeChart === "height" ? "page" : undefined}
-              sx={activeChart === "height" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
+              aria-current={activePage === "height" ? "page" : undefined}
+              sx={activePage === "height" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
             >
               Height chart
             </Button>
             <Button
               color="inherit"
-              variant={activeChart === "length" ? "contained" : "text"}
+              variant={activePage === "length" ? "contained" : "text"}
               onClick={() => router.push("/length")}
-              aria-current={activeChart === "length" ? "page" : undefined}
-              sx={activeChart === "length" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
+              aria-current={activePage === "length" ? "page" : undefined}
+              sx={activePage === "length" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
             >
               Length chart
             </Button>
             <Button
               color="inherit"
-              variant={activeChart === "drain" ? "contained" : "text"}
-              onClick={() => router.push("/drain")}
-              aria-current={activeChart === "drain" ? "page" : undefined}
-              sx={activeChart === "drain" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
+              variant={activePage === "calculators" ? "contained" : "text"}
+              onClick={() => router.push("/calculators")}
+              aria-current={activePage === "calculators" ? "page" : undefined}
+              sx={activePage === "calculators" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
             >
-              Drain calculator
+              Calculators
             </Button>
           </Stack>
         </Stack>

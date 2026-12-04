@@ -29,8 +29,8 @@ export function DrainCalculator() {
   return (
     <Stack spacing={{xs: 3, md: 4}}>
       <Box>
-        <Typography variant="h4" component="h1" sx={{fontWeight: 750, letterSpacing: "-0.035em"}}>
-          Size drain calculator
+        <Typography variant="h5" component="h2" sx={{fontWeight: 700}}>
+          Size drain
         </Typography>
         <Typography color="text.secondary">
           Calculate the resulting height change when size is drained from one character to another.

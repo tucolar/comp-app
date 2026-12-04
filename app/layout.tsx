@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Comp-App | Figure comparison studio",
-  description: "Compare figure heights and lengths with a visual scale, or calculate size drain changes.",
+  description: "Compare figure heights and lengths with a visual scale, or calculate size and weight changes.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
