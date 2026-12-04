@@ -18,13 +18,17 @@ type CharacterImageControlsProps = {
   orientation?: "height" | "length";
 };
 
-async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new window.Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Could not load image"));
-    img.src = imageUrl;
+function loadImage(imageUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not load image"));
+    image.src = imageUrl;
   });
+}
+
+async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
+  const image = await loadImage(imageUrl);
 
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalHeight;
@@ -114,17 +118,21 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     event.target.value = "";
 
     const previewUrl = URL.createObjectURL(file);
+    let isImageStored = false;
     setImageError("");
     setIsProcessing(true);
 
     try {
-      const rotated = await rotateImage90Clockwise(previewUrl);
-      replaceImage(rotated.url, rotated.width, rotated.height);
+      const image = await loadImage(previewUrl);
+      replaceImage(previewUrl, image.naturalWidth, image.naturalHeight);
+      isImageStored = true;
     } catch (error) {
-      console.error("Could not rotate uploaded image", error);
+      console.error("Could not load uploaded image", error);
       setImageError("Could not process this image. Please try another file.");
     } finally {
-      URL.revokeObjectURL(previewUrl);
+      if (!isImageStored) {
+        URL.revokeObjectURL(previewUrl);
+      }
       setIsProcessing(false);
     }
   };
