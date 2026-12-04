@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {AppRouterCacheProvider} from "@mui/material-nextjs/v16-appRouter";
 import { Geist, Geist_Mono } from "next/font/google";
 import {Providers} from "./Providers";
+import {GoogleTagManager} from "@next/third-parties/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppRouterCacheProvider>
           <Providers>{children}</Providers>
         </AppRouterCacheProvider>
+        <GoogleTagManager gtmId="GTM-N93SH6DB" />
       </body>
     </html>
   );
