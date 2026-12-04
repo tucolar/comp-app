@@ -11,18 +11,6 @@ import milkisImage from "../public/milkis.png";
 import heightImage from "../public/ych.png";
 import heightImage2 from "../public/ych2.png";
 
-export const characterImageLibrary = [
-  {name: "YCH", ...heightImage},
-  {name: "YCH 2", ...heightImage2},
-  {name: "Door", ...doorImage},
-  {name: "Bolt", ...boltImage},
-  {name: "Card", ...cardImage},
-  {name: "Coke bottle", ...cokeBottleImage},
-  {name: "Coke can", ...cokeCanImage},
-  {name: "Energy can", ...energyCanImage},
-  {name: "Milkis", ...milkisImage},
-];
-
 export type Character = {
   id?: string;
   name: string;
@@ -46,6 +34,48 @@ export type Character = {
   imageMirrored?: boolean;
   lengthImageMirrored?: boolean;
 };
+
+type CharacterImageLibraryItem = {
+  name: string;
+  src: string;
+  width: number;
+  height: number;
+  heightDefaults?: Pick<Character, "heightCM" | "imageFeetY" | "imageHeadY">;
+  lengthDefaults?: {
+    lengthCM: number;
+    imageLengthStartX?: number;
+    imageLengthEndX?: number;
+  };
+  rotateForLength?: boolean;
+};
+
+export const characterImageLibrary: CharacterImageLibraryItem[] = [
+  {
+    name: "YCH",
+    ...heightImage,
+    heightDefaults: {heightCM: 175, imageFeetY: 32, imageHeadY: 552},
+  },
+  {
+    name: "YCH 2",
+    ...heightImage2,
+    heightDefaults: {heightCM: 210, imageFeetY: 40, imageHeadY: 760},
+  },
+  {
+    name: "Door",
+    ...doorImage,
+    heightDefaults: {heightCM: 200, imageFeetY: 5, imageHeadY: 440},
+  },
+  {
+    name: "Bolt",
+    ...boltImage,
+    lengthDefaults: {lengthCM: 15, imageLengthStartX: 130, imageLengthEndX: 795},
+  },
+  {name: "Card", ...cardImage, lengthDefaults: {lengthCM: 8.6}},
+  {name: "Coke bottle", ...cokeBottleImage, lengthDefaults: {lengthCM: 31.5}, rotateForLength: true},
+  {name: "Coke can", ...cokeCanImage, lengthDefaults: {lengthCM: 12.2}, rotateForLength: true},
+  {name: "Energy can", ...energyCanImage, lengthDefaults: {lengthCM: 17}, rotateForLength: true},
+  {name: "Milkis", ...milkisImage, lengthDefaults: {lengthCM: 13.3}, rotateForLength: true},
+];
 
 export const emptyCharacter: Character = {
   name: "YCH",

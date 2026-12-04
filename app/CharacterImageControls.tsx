@@ -18,6 +18,15 @@ type CharacterImageControlsProps = {
   orientation?: "height" | "length";
 };
 
+type CharacterImageDefaults = {
+  heightCM?: number;
+  imageFeetY?: number;
+  imageHeadY?: number;
+  lengthCM?: number;
+  imageLengthStartX?: number;
+  imageLengthEndX?: number;
+};
+
 function loadImage(imageUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new window.Image();
@@ -73,7 +82,13 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     setCharacters(next);
   };
 
-  const replaceImage = (imageUrl: string, width: number, height: number, name?: string) => {
+  const replaceImage = (
+    imageUrl: string,
+    width: number,
+    height: number,
+    name?: string,
+    defaults?: CharacterImageDefaults,
+  ) => {
     const next = [...characters];
     const previous = next[id] || emptyCharacter;
     const previousImageUrl = isLengthImage ? previous.lengthImageUrl : previous.imageUrl;
@@ -90,26 +105,59 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             lengthImageUrl: imageUrl,
             lengthImageHeight: height,
             lengthImageWidth: width,
-            imageLengthStartX: 0,
-            imageLengthEndX: width,
+            lengthCM: defaults?.lengthCM ?? previous.lengthCM,
+            imageLengthStartX: defaults?.imageLengthStartX ?? 0,
+            imageLengthEndX: defaults?.imageLengthEndX ?? width,
           }
         : {
             ...(name ? {name} : {}),
             imageUrl,
             imageHeight: height,
             imageWidth: width,
-            imageFeetY: 0,
-            imageHeadY: height,
+            heightCM: defaults?.heightCM ?? previous.heightCM,
+            imageFeetY: defaults?.imageFeetY ?? 0,
+            imageHeadY: defaults?.imageHeadY ?? height,
           }),
     };
 
     setCharacters(next);
   };
 
-  const loadLibraryImage = (image: (typeof characterImageLibrary)[number]) => {
-    replaceImage(image.src, image.width, image.height, image.name);
-    setIsLibraryOpen(false);
+  const loadLibraryImage = async (image: (typeof characterImageLibrary)[number]) => {
     setImageError("");
+    setIsProcessing(true);
+
+    let imageUrl = image.src;
+    let width = image.width;
+    let height = image.height;
+    let isImageStored = false;
+
+    try {
+      if (isLengthImage && image.rotateForLength) {
+        const rotated = await rotateImage90Clockwise(image.src);
+        imageUrl = rotated.url;
+        width = rotated.width;
+        height = rotated.height;
+      }
+
+      replaceImage(
+        imageUrl,
+        width,
+        height,
+        image.name,
+        isLengthImage ? image.lengthDefaults : image.heightDefaults,
+      );
+      isImageStored = true;
+      setIsLibraryOpen(false);
+    } catch (error) {
+      if (!isImageStored && imageUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(imageUrl);
+      }
+      console.error("Could not load library image", error);
+      setImageError("Could not process this image. Please try another file.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const onChangeFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -216,7 +264,8 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
               <Button
                 key={image.name}
                 variant="outlined"
-                onClick={() => loadLibraryImage(image)}
+                onClick={() => void loadLibraryImage(image)}
+                disabled={isProcessing}
                 sx={{
                   flex: "1 1 110px",
                   minWidth: 110,
