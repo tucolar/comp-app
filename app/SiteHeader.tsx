@@ -8,7 +8,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 type SiteHeaderProps = {
-  activeChart: "height" | "length";
+  activeChart: "height" | "length" | "drain";
 };
 
 export function SiteHeader({activeChart}: SiteHeaderProps) {
@@ -55,7 +55,7 @@ export function SiteHeader({activeChart}: SiteHeaderProps) {
             </Box>
           </Stack>
 
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" useFlexGap sx={{flexWrap: "wrap", gap: 1}}>
             <Button
               color="inherit"
               variant={activeChart === "height" ? "contained" : "text"}
@@ -73,6 +73,15 @@ export function SiteHeader({activeChart}: SiteHeaderProps) {
               sx={activeChart === "length" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
             >
               Length chart
+            </Button>
+            <Button
+              color="inherit"
+              variant={activeChart === "drain" ? "contained" : "text"}
+              onClick={() => router.push("/drain")}
+              aria-current={activeChart === "drain" ? "page" : undefined}
+              sx={activeChart === "drain" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
+            >
+              Drain calculator
             </Button>
           </Stack>
         </Stack>
