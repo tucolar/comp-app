@@ -8,7 +8,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 type SiteHeaderProps = {
-  activePage: "height" | "length" | "calculators";
+  activePage: "height" | "length" | "calculators" | "library";
 };
 
 export function SiteHeader({activePage}: SiteHeaderProps) {
@@ -82,6 +82,15 @@ export function SiteHeader({activePage}: SiteHeaderProps) {
               sx={activePage === "calculators" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
             >
               Calculators
+            </Button>
+            <Button
+              color="inherit"
+              variant={activePage === "library" ? "contained" : "text"}
+              onClick={() => router.push("/library")}
+              aria-current={activePage === "library" ? "page" : undefined}
+              sx={activePage === "library" ? {bgcolor: "rgba(255,255,255,0.16)"} : undefined}
+            >
+              Library
             </Button>
           </Stack>
         </Stack>

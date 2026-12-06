@@ -1,6 +1,6 @@
 "use client";
 
-import {useContext, useState} from "react";
+import {useContext, useEffect, useRef, useState} from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -12,6 +12,13 @@ import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 
 import {characterImageLibrary, CharactersContext, emptyCharacter, type Character} from "./characters";
+import {
+  listSavedFigures,
+  removeFigure,
+  saveFigure,
+  type SavedFigureImagePreset,
+  type SavedFigurePreset,
+} from "./savedFigureLibrary";
 
 type CharacterImageControlsProps = {
   id: number;
@@ -29,6 +36,12 @@ type CharacterImageDefaults = {
   imageLengthEndX?: number;
   lengthImageTopY?: number;
   lengthImageBottomY?: number;
+  heightScaleAxis?: "x" | "y";
+  lengthScaleAxis?: "x" | "y";
+  imageMirrored?: boolean;
+  lengthImageMirrored?: boolean;
+  heightTransparency?: number;
+  lengthTransparency?: number;
 };
 
 function loadImage(imageUrl: string): Promise<HTMLImageElement> {
@@ -38,6 +51,14 @@ function loadImage(imageUrl: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error("Could not load image"));
     image.src = imageUrl;
   });
+}
+
+async function loadImageBlob(imageUrl: string): Promise<Blob> {
+  const response = await fetch(imageUrl);
+  if (!response.ok) {
+    throw new Error(`Could not read image data (${response.status}).`);
+  }
+  return response.blob();
 }
 
 async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; width: number; height: number}> {
@@ -98,8 +119,74 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
   const imageUrl = isLengthImage ? character.lengthImageUrl : character.imageUrl;
   const imageMirrored = isLengthImage ? character.lengthImageMirrored : character.imageMirrored;
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isSavingToLibrary, setIsSavingToLibrary] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [libraryMessage, setLibraryMessage] = useState("");
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [savedFigures, setSavedFigures] = useState<SavedFigurePreset[]>([]);
+  const [isLoadingSavedFigures, setIsLoadingSavedFigures] = useState(false);
+  const [savedFigurePreviewUrls, setSavedFigurePreviewUrls] = useState<Record<string, string>>({});
+  const savedFigurePreviewUrlsRef = useRef(new Map<string, string>());
+  const libraryLoadRequestId = useRef(0);
+
+  useEffect(() => () => {
+    libraryLoadRequestId.current += 1;
+    savedFigurePreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    savedFigurePreviewUrlsRef.current.clear();
+  }, []);
+
+  const clearSavedFigurePreviewUrls = () => {
+    savedFigurePreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    savedFigurePreviewUrlsRef.current.clear();
+    setSavedFigurePreviewUrls({});
+  };
+
+  const closeLibrary = () => {
+    libraryLoadRequestId.current += 1;
+    setIsLibraryOpen(false);
+    setIsLoadingSavedFigures(false);
+    clearSavedFigurePreviewUrls();
+  };
+
+  const openLibrary = () => {
+    setImageError("");
+    setLibraryMessage("");
+    clearSavedFigurePreviewUrls();
+    setSavedFigures([]);
+    setIsLibraryOpen(true);
+    setIsLoadingSavedFigures(true);
+    const requestId = ++libraryLoadRequestId.current;
+    void listSavedFigures()
+      .then((figures) => {
+        if (requestId !== libraryLoadRequestId.current) return;
+        const previewUrls = new Map<string, string>();
+        try {
+          figures.forEach((figure) => {
+            const image = figure.height ?? figure.length;
+            if (image) {
+              previewUrls.set(figure.id, URL.createObjectURL(image.image));
+            }
+          });
+        } catch (error) {
+          previewUrls.forEach((url) => URL.revokeObjectURL(url));
+          throw error;
+        }
+        savedFigurePreviewUrlsRef.current = previewUrls;
+        setSavedFigurePreviewUrls(Object.fromEntries(previewUrls));
+        setSavedFigures(figures);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load saved figures", error);
+        if (requestId === libraryLoadRequestId.current) {
+          setImageError("Could not load saved figures from this browser.");
+        }
+      })
+      .finally(() => {
+        if (requestId === libraryLoadRequestId.current) {
+          setIsLoadingSavedFigures(false);
+        }
+      });
+  };
 
   const updateCharacter = (patch: Partial<Character>) => {
     const next = [...characters];
@@ -135,6 +222,9 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             imageLengthEndX: defaults?.imageLengthEndX ?? width,
             lengthImageTopY: defaults?.lengthImageTopY ?? 0,
             lengthImageBottomY: defaults?.lengthImageBottomY ?? height,
+            lengthScaleAxis: defaults?.lengthScaleAxis ?? previous.lengthScaleAxis,
+            lengthImageMirrored: defaults?.lengthImageMirrored ?? previous.lengthImageMirrored,
+            lengthTransparency: defaults?.lengthTransparency ?? previous.lengthTransparency,
           }
         : {
             ...(name ? {name} : {}),
@@ -146,6 +236,9 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             imageHeadY: defaults?.imageHeadY ?? height,
             imageCropLeftX: defaults?.imageCropLeftX ?? 0,
             imageCropRightX: defaults?.imageCropRightX ?? width,
+            heightScaleAxis: defaults?.heightScaleAxis ?? previous.heightScaleAxis,
+            imageMirrored: defaults?.imageMirrored ?? previous.imageMirrored,
+            heightTransparency: defaults?.heightTransparency ?? previous.heightTransparency,
           }),
     };
 
@@ -154,6 +247,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
 
   const loadLibraryImage = async (image: (typeof characterImageLibrary)[number]) => {
     setImageError("");
+    setLibraryMessage("");
     setIsProcessing(true);
 
     let imageUrl = image.src;
@@ -184,6 +278,180 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
       }
       console.error("Could not load library image", error);
       setImageError("Could not process this image. Please try another file.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const saveCurrentFigure = async () => {
+    if (isProcessing || isSavingToLibrary) return;
+    setImageError("");
+    setLibraryMessage("");
+    setIsSavingToLibrary(true);
+
+    try {
+      const [heightImageBlob, lengthImageBlob] = await Promise.all([
+        loadImageBlob(character.imageUrl),
+        loadImageBlob(character.lengthImageUrl),
+      ]);
+      const heightName = character.name.trim() || character.lengthName.trim() || "Untitled figure";
+      const lengthName = character.lengthName.trim() || heightName;
+      const heightPreset: SavedFigureImagePreset = {
+        image: heightImageBlob,
+        width: character.imageWidth,
+        height: character.imageHeight,
+        measurementCM: character.heightCM,
+        crop: {
+          left: character.imageCropLeftX,
+          right: character.imageCropRightX,
+          top: character.imageHeight - character.imageHeadY,
+          bottom: character.imageHeight - character.imageFeetY,
+        },
+        mirrored: character.imageMirrored ?? false,
+        scaleAxis: character.heightScaleAxis ?? "y",
+        transparency: character.heightTransparency ?? 0,
+      };
+      const lengthPreset: SavedFigureImagePreset = {
+        image: lengthImageBlob,
+        width: character.lengthImageWidth,
+        height: character.lengthImageHeight,
+        measurementCM: character.lengthCM,
+        crop: {
+          left: character.imageLengthStartX,
+          right: character.imageLengthEndX,
+          top: character.lengthImageTopY,
+          bottom: character.lengthImageBottomY,
+        },
+        mirrored: character.lengthImageMirrored ?? false,
+        scaleAxis: character.lengthScaleAxis ?? "x",
+        transparency: character.lengthTransparency ?? 0,
+      };
+      const name = isLengthImage ? lengthName : heightName;
+      const preset: SavedFigurePreset = {
+        id: globalThis.crypto.randomUUID(),
+        name,
+        heightName,
+        lengthName,
+        height: heightPreset,
+        length: lengthPreset,
+        savedAt: Date.now(),
+      };
+
+      await saveFigure(preset);
+      setSavedFigures((figures) => [preset, ...figures]);
+      setLibraryMessage(`Saved "${name}" to this browser's library.`);
+    } catch (error) {
+      console.error("Could not save figure to library", error);
+      setImageError("Could not save this figure to the browser library.");
+    } finally {
+      setIsSavingToLibrary(false);
+    }
+  };
+
+  const loadSavedFigure = async (preset: SavedFigurePreset) => {
+    if (isProcessing) return;
+    setImageError("");
+    setLibraryMessage("");
+    setIsProcessing(true);
+
+    const heightPreset = preset.height;
+    const lengthPreset = preset.length;
+    let heightImageUrl = "";
+    let lengthImageUrl = "";
+    let isImageStored = false;
+
+    try {
+      if (heightPreset) heightImageUrl = URL.createObjectURL(heightPreset.image);
+      if (lengthPreset) lengthImageUrl = URL.createObjectURL(lengthPreset.image);
+      const [heightImage, lengthImage] = await Promise.all([
+        heightImageUrl ? loadImage(heightImageUrl) : Promise.resolve(null),
+        lengthImageUrl ? loadImage(lengthImageUrl) : Promise.resolve(null),
+      ]);
+      const previous = characters[id] || emptyCharacter;
+      const next = [...characters];
+      const nextCharacter = {...previous};
+
+      if (heightPreset && heightImage) {
+        nextCharacter.name = preset.heightName ?? preset.name;
+        nextCharacter.imageUrl = heightImageUrl;
+        nextCharacter.imageWidth = heightImage.naturalWidth;
+        nextCharacter.imageHeight = heightImage.naturalHeight;
+        nextCharacter.heightCM = heightPreset.measurementCM;
+        nextCharacter.imageFeetY = heightImage.naturalHeight - heightPreset.crop.bottom;
+        nextCharacter.imageHeadY = heightImage.naturalHeight - heightPreset.crop.top;
+        nextCharacter.imageCropLeftX = heightPreset.crop.left;
+        nextCharacter.imageCropRightX = heightPreset.crop.right;
+        nextCharacter.imageMirrored = heightPreset.mirrored;
+        nextCharacter.heightScaleAxis = heightPreset.scaleAxis;
+        nextCharacter.heightTransparency = heightPreset.transparency;
+      }
+
+      if (lengthPreset && lengthImage) {
+        nextCharacter.lengthName = preset.lengthName ?? preset.name;
+        nextCharacter.lengthImageUrl = lengthImageUrl;
+        nextCharacter.lengthImageWidth = lengthImage.naturalWidth;
+        nextCharacter.lengthImageHeight = lengthImage.naturalHeight;
+        nextCharacter.lengthCM = lengthPreset.measurementCM;
+        nextCharacter.imageLengthStartX = lengthPreset.crop.left;
+        nextCharacter.imageLengthEndX = lengthPreset.crop.right;
+        nextCharacter.lengthImageTopY = lengthPreset.crop.top;
+        nextCharacter.lengthImageBottomY = lengthPreset.crop.bottom;
+        nextCharacter.lengthImageMirrored = lengthPreset.mirrored;
+        nextCharacter.lengthScaleAxis = lengthPreset.scaleAxis;
+        nextCharacter.lengthTransparency = lengthPreset.transparency;
+      }
+
+      const oldImageUrls = new Set([
+        ...(heightPreset ? [previous.imageUrl] : []),
+        ...(lengthPreset ? [previous.lengthImageUrl] : []),
+      ]);
+      const retainedImageUrls = new Set([
+        ...(heightPreset ? [] : [previous.imageUrl]),
+        ...(lengthPreset ? [] : [previous.lengthImageUrl]),
+      ]);
+      oldImageUrls.forEach((url) => {
+        if (url.startsWith("blob:") && !retainedImageUrls.has(url)) {
+          URL.revokeObjectURL(url);
+        }
+      });
+
+      next[id] = nextCharacter;
+      setCharacters(next);
+      isImageStored = true;
+      closeLibrary();
+    } catch (error) {
+      console.error("Could not load saved figure", error);
+      setImageError("Could not load this saved figure.");
+    } finally {
+      if (!isImageStored) {
+        if (heightImageUrl) URL.revokeObjectURL(heightImageUrl);
+        if (lengthImageUrl) URL.revokeObjectURL(lengthImageUrl);
+      }
+      setIsProcessing(false);
+    }
+  };
+
+  const removeSavedFigure = async (preset: SavedFigurePreset) => {
+    if (isProcessing) return;
+    setImageError("");
+    setLibraryMessage("");
+    setIsProcessing(true);
+
+    try {
+      await removeFigure(preset.id);
+      setSavedFigures((figures) => figures.filter((figure) => figure.id !== preset.id));
+      const previewUrl = savedFigurePreviewUrlsRef.current.get(preset.id);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      savedFigurePreviewUrlsRef.current.delete(preset.id);
+      setSavedFigurePreviewUrls((urls) => {
+        const nextUrls = {...urls};
+        delete nextUrls[preset.id];
+        return nextUrls;
+      });
+      setLibraryMessage(`Removed "${preset.name}" from this browser's library.`);
+    } catch (error) {
+      console.error("Could not remove saved figure", error);
+      setImageError("Could not remove this figure from the browser library.");
     } finally {
       setIsProcessing(false);
     }
@@ -281,23 +549,36 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     <Stack spacing={1}>
       <Typography variant="subtitle2" sx={{fontWeight: 700}}>Image</Typography>
       <Stack direction="row" spacing={1} useFlexGap sx={{flexWrap: "wrap"}}>
-        <Button variant="outlined" component="label" size="small" disabled={isProcessing}>
+        <Button
+          variant="outlined"
+          component="label"
+          size="small"
+          disabled={isProcessing || isSavingToLibrary}
+        >
           Choose image
           <input hidden type="file" accept="image/*" onChange={onChangeFile} />
         </Button>
         <Button
           variant="outlined"
           size="small"
-          onClick={() => setIsLibraryOpen(true)}
-          disabled={isProcessing}
+          onClick={openLibrary}
+          disabled={isProcessing || isSavingToLibrary}
         >
           Load from library
         </Button>
         <Button
           variant="outlined"
           size="small"
+          onClick={() => void saveCurrentFigure()}
+          disabled={isProcessing || isSavingToLibrary}
+        >
+          {isSavingToLibrary ? "Saving..." : "Save to library"}
+        </Button>
+        <Button
+          variant="outlined"
+          size="small"
           onClick={() => void rotateCharacterImage()}
-          disabled={isProcessing}
+          disabled={isProcessing || isSavingToLibrary}
         >
           {isProcessing ? "Rotating..." : "Rotate 90°"}
         </Button>
@@ -307,6 +588,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
           <Switch
             size="small"
             checked={imageMirrored ?? false}
+            disabled={isSavingToLibrary}
             onChange={(event) => updateCharacter(
               isLengthImage
                 ? {lengthImageMirrored: event.target.checked}
@@ -322,6 +604,7 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             size="small"
             checked={(isLengthImage ? character.lengthScaleAxis : character.heightScaleAxis)
               === (isLengthImage ? "y" : "x")}
+            disabled={isSavingToLibrary}
             onChange={(event) => updateCharacter(
               isLengthImage
                 ? {lengthScaleAxis: event.target.checked ? "y" : "x"}
@@ -337,14 +620,19 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
           </Typography>
         }
       />
-      {imageError && (
+      {imageError && !isLibraryOpen && (
         <Typography variant="body2" color="error" role="alert">
           {imageError}
         </Typography>
       )}
+      {libraryMessage && !isLibraryOpen && (
+        <Typography variant="body2" color="success.main" role="status">
+          {libraryMessage}
+        </Typography>
+      )}
       <Dialog
         open={isLibraryOpen}
-        onClose={() => setIsLibraryOpen(false)}
+        onClose={closeLibrary}
         maxWidth="sm"
         fullWidth
         aria-labelledby={`image-library-title-${id}-${orientation}`}
@@ -354,8 +642,99 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{mb: 2}}>
-            Choose a {isLengthImage ? "length" : "height"} image for this figure.
+            Choose a {isLengthImage ? "length" : "height"} image, or load a saved figure to restore both views.
           </Typography>
+          {imageError && (
+            <Typography variant="body2" color="error" role="alert" sx={{mb: 1.5}}>
+              {imageError}
+            </Typography>
+          )}
+          {libraryMessage && (
+            <Typography variant="body2" color="success.main" role="status" sx={{mb: 1.5}}>
+              {libraryMessage}
+            </Typography>
+          )}
+          <Typography variant="subtitle2" sx={{mb: 1}}>Saved figures (shared across both views)</Typography>
+          {isLoadingSavedFigures && (
+            <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}}>
+              Loading saved figures...
+            </Typography>
+          )}
+          {!isLoadingSavedFigures && savedFigures.length === 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}}>
+              No saved figures yet.
+            </Typography>
+          )}
+          <Stack spacing={1} sx={{mb: 2}}>
+            {savedFigures.map((preset) => {
+              const previewPreset = preset.height ?? preset.length;
+              const previewUrl = savedFigurePreviewUrls[preset.id];
+              const details = [
+                preset.height && `Height: ${preset.height.measurementCM} cm`,
+                preset.length && `Length: ${preset.length.measurementCM} cm`,
+              ].filter(Boolean).join(" · ");
+
+              return (
+                <Stack key={preset.id} direction="row" spacing={1} sx={{alignItems: "stretch"}}>
+                  <Button
+                    variant="outlined"
+                    onClick={() => void loadSavedFigure(preset)}
+                    disabled={isProcessing}
+                    sx={{flex: 1, minWidth: 0, justifyContent: "flex-start", textAlign: "left"}}
+                  >
+                    <Stack direction="row" spacing={1.5} sx={{alignItems: "center", width: "100%"}}>
+                      {previewPreset && previewUrl && (
+                        <Box
+                          sx={{
+                            width: 52,
+                            height: 68,
+                            flexShrink: 0,
+                            display: "grid",
+                            placeItems: "center",
+                            overflow: "hidden",
+                            border: "1px solid",
+                            borderColor: "divider",
+                            borderRadius: 1,
+                            bgcolor: "background.paper",
+                          }}
+                        >
+                          <Box
+                            component="img"
+                            src={previewUrl}
+                            alt=""
+                            sx={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "contain",
+                              opacity: 1 - previewPreset.transparency / 100,
+                              transform: previewPreset.mirrored ? "scaleX(-1)" : undefined,
+                            }}
+                          />
+                        </Box>
+                      )}
+                      <Box sx={{minWidth: 0}}>
+                        <Typography variant="body2" sx={{fontWeight: 650, overflowWrap: "anywhere"}}>
+                          {preset.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {details}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Button>
+                  <Button
+                    color="error"
+                    onClick={() => void removeSavedFigure(preset)}
+                    disabled={isProcessing}
+                    aria-label={`Remove ${preset.name} from saved figures`}
+                  >
+                    Remove
+                  </Button>
+                </Stack>
+              );
+            })}
+          </Stack>
+          <Typography variant="subtitle2" sx={{mb: 1}}>Built-in library</Typography>
           <Stack direction="row" useFlexGap sx={{flexWrap: "wrap", gap: 1.5}}>
             {characterImageLibrary.map((image) => (
               <Button
