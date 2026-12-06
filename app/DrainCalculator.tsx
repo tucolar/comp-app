@@ -21,6 +21,7 @@ export function DrainCalculator() {
   const isH2Valid = h2Input.trim() !== "" && Number.isFinite(h2) && h2 > 0;
   const isD1Valid = d1Input.trim() !== "" && Number.isFinite(d1) && d1 >= 0;
   const drainExceedsHeight = isH1Valid && isD1Valid && d1 > h1;
+  const newChar1Height = isH1Valid && isD1Valid && !drainExceedsHeight ? h1 - d1 : null;
   const d2 = isH1Valid && isH2Valid && isD1Valid && !drainExceedsHeight
     ? Math.cbrt(h1 ** 3 - (h1 - d1) ** 3 + h2 ** 3) - h2
     : null;
@@ -103,6 +104,14 @@ export function DrainCalculator() {
                     Assumes size is proportional to height cubed.
                   </Typography>
                   <Box sx={{pt: 1}}>
+                    <Typography variant="overline" color="text.secondary" sx={{fontWeight: 700}}>
+                      Character 1 new height (h1 − d1)
+                    </Typography>
+                    <Typography variant="h5" component="p" sx={{fontWeight: 700}}>
+                      {newChar1Height === null ? "—" : `${newChar1Height.toFixed(2)} cm`}
+                    </Typography>
+                  </Box>
+                  <Box>
                     <Typography variant="overline" color="text.secondary" sx={{fontWeight: 700}}>
                       Character 2 new size (h2 + d2)
                     </Typography>
