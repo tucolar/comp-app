@@ -18,6 +18,7 @@ import {
   saveFigure,
   type SavedFigureImagePreset,
   type SavedFigurePreset,
+  type SavedFigureViewPreset,
 } from "./savedFigureLibrary";
 
 type CharacterImageControlsProps = {
@@ -162,9 +163,8 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
         const previewUrls = new Map<string, string>();
         try {
           figures.forEach((figure) => {
-            const image = figure.height ?? figure.length;
-            if (image) {
-              previewUrls.set(figure.id, URL.createObjectURL(image.image));
+            if (figure.height || figure.length) {
+              previewUrls.set(figure.id, URL.createObjectURL(figure.image.image));
             }
           });
         } catch (error) {
@@ -290,48 +290,52 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     setIsSavingToLibrary(true);
 
     try {
-      const [heightImageBlob, lengthImageBlob] = await Promise.all([
-        loadImageBlob(character.imageUrl),
-        loadImageBlob(character.lengthImageUrl),
-      ]);
-      const heightName = character.name.trim() || character.lengthName.trim() || "Untitled figure";
-      const lengthName = character.lengthName.trim() || heightName;
-      const heightPreset: SavedFigureImagePreset = {
-        image: heightImageBlob,
-        width: character.imageWidth,
-        height: character.imageHeight,
+      const imageBlob = await loadImageBlob(imageUrl);
+      const imageWidth = isLengthImage ? character.lengthImageWidth : character.imageWidth;
+      const imageHeight = isLengthImage ? character.lengthImageHeight : character.imageHeight;
+      const imagePreset: SavedFigureImagePreset = {
+        image: imageBlob,
+        width: imageWidth,
+        height: imageHeight,
+      };
+      const fullCrop = {left: 0, right: imageWidth, top: 0, bottom: imageHeight};
+      const heightPreset: SavedFigureViewPreset = {
         measurementCM: character.heightCM,
-        crop: {
-          left: character.imageCropLeftX,
-          right: character.imageCropRightX,
-          top: character.imageHeight - character.imageHeadY,
-          bottom: character.imageHeight - character.imageFeetY,
-        },
+        crop: isLengthImage
+          ? fullCrop
+          : {
+              left: character.imageCropLeftX,
+              right: character.imageCropRightX,
+              top: character.imageHeight - character.imageHeadY,
+              bottom: character.imageHeight - character.imageFeetY,
+            },
         mirrored: character.imageMirrored ?? false,
         scaleAxis: character.heightScaleAxis ?? "y",
         transparency: character.heightTransparency ?? 0,
       };
-      const lengthPreset: SavedFigureImagePreset = {
-        image: lengthImageBlob,
-        width: character.lengthImageWidth,
-        height: character.lengthImageHeight,
+      const lengthPreset: SavedFigureViewPreset = {
         measurementCM: character.lengthCM,
-        crop: {
-          left: character.imageLengthStartX,
-          right: character.imageLengthEndX,
-          top: character.lengthImageTopY,
-          bottom: character.lengthImageBottomY,
-        },
+        crop: isLengthImage
+          ? {
+              left: character.imageLengthStartX,
+              right: character.imageLengthEndX,
+              top: character.lengthImageTopY,
+              bottom: character.lengthImageBottomY,
+            }
+          : fullCrop,
         mirrored: character.lengthImageMirrored ?? false,
         scaleAxis: character.lengthScaleAxis ?? "x",
         transparency: character.lengthTransparency ?? 0,
       };
-      const name = isLengthImage ? lengthName : heightName;
+      const name = (isLengthImage ? character.lengthName : character.name).trim()
+        || (isLengthImage ? character.name : character.lengthName).trim()
+        || "Untitled figure";
       const preset: SavedFigurePreset = {
         id: globalThis.crypto.randomUUID(),
         name,
-        heightName,
-        lengthName,
+        heightName: name,
+        lengthName: name,
+        image: imagePreset,
         height: heightPreset,
         length: lengthPreset,
         savedAt: Date.now(),
@@ -361,54 +365,58 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
     let isImageStored = false;
 
     try {
-      if (heightPreset) heightImageUrl = URL.createObjectURL(heightPreset.image);
-      if (lengthPreset) lengthImageUrl = URL.createObjectURL(lengthPreset.image);
+      heightImageUrl = URL.createObjectURL(preset.image.image);
+      lengthImageUrl = URL.createObjectURL(preset.image.image);
       const [heightImage, lengthImage] = await Promise.all([
-        heightImageUrl ? loadImage(heightImageUrl) : Promise.resolve(null),
-        lengthImageUrl ? loadImage(lengthImageUrl) : Promise.resolve(null),
+        loadImage(heightImageUrl),
+        loadImage(lengthImageUrl),
       ]);
       const previous = characters[id] || emptyCharacter;
       const next = [...characters];
       const nextCharacter = {...previous};
+      const imageWidth = heightImage.naturalWidth;
+      const imageHeight = heightImage.naturalHeight;
+      const heightCrop = heightPreset?.crop ?? {
+        left: 0,
+        right: imageWidth,
+        top: 0,
+        bottom: imageHeight,
+      };
+      const lengthCrop = lengthPreset?.crop ?? {
+        left: 0,
+        right: imageWidth,
+        top: 0,
+        bottom: imageHeight,
+      };
 
-      if (heightPreset && heightImage) {
-        nextCharacter.name = preset.heightName ?? preset.name;
-        nextCharacter.imageUrl = heightImageUrl;
-        nextCharacter.imageWidth = heightImage.naturalWidth;
-        nextCharacter.imageHeight = heightImage.naturalHeight;
-        nextCharacter.heightCM = heightPreset.measurementCM;
-        nextCharacter.imageFeetY = heightImage.naturalHeight - heightPreset.crop.bottom;
-        nextCharacter.imageHeadY = heightImage.naturalHeight - heightPreset.crop.top;
-        nextCharacter.imageCropLeftX = heightPreset.crop.left;
-        nextCharacter.imageCropRightX = heightPreset.crop.right;
-        nextCharacter.imageMirrored = heightPreset.mirrored;
-        nextCharacter.heightScaleAxis = heightPreset.scaleAxis;
-        nextCharacter.heightTransparency = heightPreset.transparency;
-      }
+      nextCharacter.name = preset.heightName ?? preset.name;
+      nextCharacter.imageUrl = heightImageUrl;
+      nextCharacter.imageWidth = imageWidth;
+      nextCharacter.imageHeight = imageHeight;
+      nextCharacter.heightCM = heightPreset?.measurementCM ?? previous.heightCM;
+      nextCharacter.imageFeetY = imageHeight - heightCrop.bottom;
+      nextCharacter.imageHeadY = imageHeight - heightCrop.top;
+      nextCharacter.imageCropLeftX = heightCrop.left;
+      nextCharacter.imageCropRightX = heightCrop.right;
+      nextCharacter.imageMirrored = heightPreset?.mirrored ?? previous.imageMirrored;
+      nextCharacter.heightScaleAxis = heightPreset?.scaleAxis ?? previous.heightScaleAxis;
+      nextCharacter.heightTransparency = heightPreset?.transparency ?? previous.heightTransparency;
 
-      if (lengthPreset && lengthImage) {
-        nextCharacter.lengthName = preset.lengthName ?? preset.name;
-        nextCharacter.lengthImageUrl = lengthImageUrl;
-        nextCharacter.lengthImageWidth = lengthImage.naturalWidth;
-        nextCharacter.lengthImageHeight = lengthImage.naturalHeight;
-        nextCharacter.lengthCM = lengthPreset.measurementCM;
-        nextCharacter.imageLengthStartX = lengthPreset.crop.left;
-        nextCharacter.imageLengthEndX = lengthPreset.crop.right;
-        nextCharacter.lengthImageTopY = lengthPreset.crop.top;
-        nextCharacter.lengthImageBottomY = lengthPreset.crop.bottom;
-        nextCharacter.lengthImageMirrored = lengthPreset.mirrored;
-        nextCharacter.lengthScaleAxis = lengthPreset.scaleAxis;
-        nextCharacter.lengthTransparency = lengthPreset.transparency;
-      }
+      nextCharacter.lengthName = preset.lengthName ?? preset.name;
+      nextCharacter.lengthImageUrl = lengthImageUrl;
+      nextCharacter.lengthImageWidth = lengthImage.naturalWidth;
+      nextCharacter.lengthImageHeight = lengthImage.naturalHeight;
+      nextCharacter.lengthCM = lengthPreset?.measurementCM ?? previous.lengthCM;
+      nextCharacter.imageLengthStartX = lengthCrop.left;
+      nextCharacter.imageLengthEndX = lengthCrop.right;
+      nextCharacter.lengthImageTopY = lengthCrop.top;
+      nextCharacter.lengthImageBottomY = lengthCrop.bottom;
+      nextCharacter.lengthImageMirrored = lengthPreset?.mirrored ?? previous.lengthImageMirrored;
+      nextCharacter.lengthScaleAxis = lengthPreset?.scaleAxis ?? previous.lengthScaleAxis;
+      nextCharacter.lengthTransparency = lengthPreset?.transparency ?? previous.lengthTransparency;
 
-      const oldImageUrls = new Set([
-        ...(heightPreset ? [previous.imageUrl] : []),
-        ...(lengthPreset ? [previous.lengthImageUrl] : []),
-      ]);
-      const retainedImageUrls = new Set([
-        ...(heightPreset ? [] : [previous.imageUrl]),
-        ...(lengthPreset ? [] : [previous.lengthImageUrl]),
-      ]);
+      const oldImageUrls = new Set([previous.imageUrl, previous.lengthImageUrl]);
+      const retainedImageUrls = new Set<string>();
       oldImageUrls.forEach((url) => {
         if (url.startsWith("blob:") && !retainedImageUrls.has(url)) {
           URL.revokeObjectURL(url);

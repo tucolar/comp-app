@@ -10,11 +10,16 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import {SiteHeader} from "../SiteHeader";
-import {listSavedFigures, removeFigure, type SavedFigureImagePreset, type SavedFigurePreset} from "../savedFigureLibrary";
+import {
+  listSavedFigures,
+  removeFigure,
+  type SavedFigurePreset,
+  type SavedFigureViewPreset,
+} from "../savedFigureLibrary";
 
 type SavedFigureCardData = {
   preset: SavedFigurePreset;
-  previewPreset?: SavedFigureImagePreset;
+  previewPreset?: SavedFigureViewPreset;
   previewName: string;
   previewUrl?: string;
 };
@@ -25,7 +30,7 @@ function FigureImagePreview({
   imageUrl,
 }: {
   name: string;
-  preset: SavedFigureImagePreset;
+  preset: SavedFigureViewPreset;
   imageUrl: string;
 }) {
   return (
@@ -80,9 +85,7 @@ export default function LibraryPage() {
           const previewName = preset.height
             ? preset.heightName ?? preset.name
             : preset.lengthName ?? preset.name;
-          const previewUrl = previewPreset
-            ? URL.createObjectURL(previewPreset.image)
-            : undefined;
+          const previewUrl = URL.createObjectURL(preset.image.image);
           createdUrls.set(preset.id, previewUrl ? [previewUrl] : []);
           return {preset, previewPreset, previewName, previewUrl};
         });
