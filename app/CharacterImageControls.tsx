@@ -22,9 +22,13 @@ type CharacterImageDefaults = {
   heightCM?: number;
   imageFeetY?: number;
   imageHeadY?: number;
+  imageCropLeftX?: number;
+  imageCropRightX?: number;
   lengthCM?: number;
   imageLengthStartX?: number;
   imageLengthEndX?: number;
+  lengthImageTopY?: number;
+  lengthImageBottomY?: number;
 };
 
 function loadImage(imageUrl: string): Promise<HTMLImageElement> {
@@ -129,8 +133,8 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             lengthCM: defaults?.lengthCM ?? previous.lengthCM,
             imageLengthStartX: defaults?.imageLengthStartX ?? 0,
             imageLengthEndX: defaults?.imageLengthEndX ?? width,
-            lengthImageTopY: 0,
-            lengthImageBottomY: height,
+            lengthImageTopY: defaults?.lengthImageTopY ?? 0,
+            lengthImageBottomY: defaults?.lengthImageBottomY ?? height,
           }
         : {
             ...(name ? {name} : {}),
@@ -140,8 +144,8 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             heightCM: defaults?.heightCM ?? previous.heightCM,
             imageFeetY: defaults?.imageFeetY ?? 0,
             imageHeadY: defaults?.imageHeadY ?? height,
-            imageCropLeftX: 0,
-            imageCropRightX: width,
+            imageCropLeftX: defaults?.imageCropLeftX ?? 0,
+            imageCropRightX: defaults?.imageCropRightX ?? width,
           }),
     };
 

@@ -3,11 +3,13 @@
 import {createContext} from "react";
 import boltImage from "../public/bolt.png";
 import cardImage from "../public/card.png";
+import chairImage from "../public/chair.png";
 import cokeBottleImage from "../public/coke-bottle.png";
 import cokeCanImage from "../public/coke-can.png";
 import doorImage from "../public/door.png";
 import energyCanImage from "../public/energy-can.png";
 import milkisImage from "../public/milkis.png";
+import tableImage from "../public/table.png";
 import heightImage from "../public/ych.png";
 import heightImage2 from "../public/ych2.png";
 
@@ -48,11 +50,14 @@ type CharacterImageLibraryItem = {
   src: string;
   width: number;
   height: number;
-  heightDefaults?: Pick<Character, "heightCM" | "imageFeetY" | "imageHeadY">;
+  heightDefaults?: Pick<Character, "heightCM" | "imageFeetY" | "imageHeadY">
+    & Partial<Pick<Character, "imageCropLeftX" | "imageCropRightX">>;
   lengthDefaults?: {
     lengthCM: number;
     imageLengthStartX?: number;
     imageLengthEndX?: number;
+    lengthImageTopY?: number;
+    lengthImageBottomY?: number;
   };
   rotateForLength?: boolean;
 };
@@ -74,15 +79,62 @@ export const characterImageLibrary: CharacterImageLibraryItem[] = [
     heightDefaults: {heightCM: 200, imageFeetY: 5, imageHeadY: 440},
   },
   {
+    name: "Chair",
+    ...chairImage,
+    heightDefaults: {
+      heightCM: 48,
+      imageFeetY: chairImage.height - 504,
+      imageHeadY: chairImage.height - 253,
+    },
+  },
+  {
+    name: "Table",
+    ...tableImage,
+    heightDefaults: {
+      heightCM: 75,
+      imageFeetY: tableImage.height - 210,
+      imageHeadY: tableImage.height - 78,
+    },
+  },
+  {
     name: "Bolt",
     ...boltImage,
     lengthDefaults: {lengthCM: 15, imageLengthStartX: 130, imageLengthEndX: 795},
   },
-  {name: "Card", ...cardImage, lengthDefaults: {lengthCM: 8.6}},
-  {name: "Coke bottle", ...cokeBottleImage, lengthDefaults: {lengthCM: 31.5}, rotateForLength: true},
-  {name: "Coke can", ...cokeCanImage, lengthDefaults: {lengthCM: 12.2}, rotateForLength: true},
-  {name: "Energy can", ...energyCanImage, lengthDefaults: {lengthCM: 17}, rotateForLength: true},
-  {name: "Milkis", ...milkisImage, lengthDefaults: {lengthCM: 13.3}, rotateForLength: true},
+  {
+    name: "Card",
+    ...cardImage,
+    heightDefaults: {heightCM: 5.4, imageFeetY: 0, imageHeadY: cardImage.height},
+    lengthDefaults: {lengthCM: 8.6},
+  },
+  {
+    name: "Coke bottle",
+    ...cokeBottleImage,
+    heightDefaults: {heightCM: 31.5, imageFeetY: 0, imageHeadY: cokeBottleImage.height},
+    lengthDefaults: {lengthCM: 31.5},
+    rotateForLength: true,
+  },
+  {
+    name: "Coke can",
+    ...cokeCanImage,
+    heightDefaults: {heightCM: 12.2, imageFeetY: 0, imageHeadY: cokeCanImage.height},
+    lengthDefaults: {lengthCM: 12.2},
+    rotateForLength: true,
+  },
+  {
+    name: "Energy can",
+    ...energyCanImage,
+    heightDefaults: {heightCM: 17, imageFeetY: 0, imageHeadY: energyCanImage.height},
+    lengthDefaults: {lengthCM: 17},
+    rotateForLength: true,
+  },
+  {
+    name: "Milkis",
+    ...milkisImage,
+    heightDefaults: {heightCM: 13.3, imageFeetY: 0, imageHeadY: milkisImage.height},
+    lengthDefaults: {lengthCM: 13.3},
+    rotateForLength: true,
+  },
 ];
 
 export const emptyCharacter: Character = {
