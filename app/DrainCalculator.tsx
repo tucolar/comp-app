@@ -13,17 +13,21 @@ export function DrainCalculator() {
   const [h1Input, setH1Input] = useState("170");
   const [h2Input, setH2Input] = useState("160");
   const [d1Input, setD1Input] = useState("10");
+  const [widthCoefficientInput, setWidthCoefficientInput] = useState("1");
 
   const h1 = Number(h1Input);
   const h2 = Number(h2Input);
   const d1 = Number(d1Input);
+  const widthCoefficient = Number(widthCoefficientInput);
   const isH1Valid = h1Input.trim() !== "" && Number.isFinite(h1) && h1 > 0;
   const isH2Valid = h2Input.trim() !== "" && Number.isFinite(h2) && h2 > 0;
   const isD1Valid = d1Input.trim() !== "" && Number.isFinite(d1) && d1 >= 0;
+  const isWidthCoefficientValid = widthCoefficientInput.trim() !== ""
+    && Number.isFinite(widthCoefficient) && widthCoefficient > 0;
   const drainExceedsHeight = isH1Valid && isD1Valid && d1 > h1;
   const newChar1Height = isH1Valid && isD1Valid && !drainExceedsHeight ? h1 - d1 : null;
-  const d2 = isH1Valid && isH2Valid && isD1Valid && !drainExceedsHeight
-    ? Math.cbrt(h1 ** 3 - (h1 - d1) ** 3 + h2 ** 3) - h2
+  const d2 = isH1Valid && isH2Valid && isD1Valid && isWidthCoefficientValid && !drainExceedsHeight
+    ? Math.cbrt((h1 ** 3 - (h1 - d1) ** 3 + h2 ** 3) / widthCoefficient ** 2) - h2
     : null;
   const newChar2Size = d2 === null ? null : h2 + d2;
 
@@ -41,10 +45,12 @@ export function DrainCalculator() {
       <Card component="section" aria-label="Size drain inputs">
         <CardContent sx={{p: {xs: 2, sm: 3}, "&:last-child": {pb: {xs: 2, sm: 3}}}}>
           <Stack spacing={2.5}>
-            <Stack
-              direction={{xs: "column", sm: "row"}}
-              spacing={2}
-              sx={{alignItems: {sm: "flex-start"}}}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))"},
+                gap: 2,
+              }}
             >
               <TextField
                 type="number"
@@ -81,7 +87,15 @@ export function DrainCalculator() {
                 }}
                 fullWidth
               />
-            </Stack>
+              <TextField
+                type="number"
+                label="Width coefficient"
+                value={widthCoefficientInput}
+                onChange={(event) => setWidthCoefficientInput(event.target.value)}
+                slotProps={{htmlInput: {min: 0.01, step: "any"}}}
+                fullWidth
+              />
+            </Box>
 
             <Card
               variant="outlined"
@@ -98,10 +112,10 @@ export function DrainCalculator() {
                     {d2 === null ? "—" : `${d2.toFixed(2)} cm`}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    d2 = ∛(h1³ − (h1 − d1)³ + h2³) − h2
+                    d2 = ∛((h1³ − (h1 − d1)³ + h2³) / width_coeff²) − h2
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Assumes size is proportional to height cubed.
+                    Assumes size is proportional to height cubed and adjusted by the width coefficient.
                   </Typography>
                   <Box sx={{pt: 1}}>
                     <Typography variant="overline" color="text.secondary" sx={{fontWeight: 700}}>
