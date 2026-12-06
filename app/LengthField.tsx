@@ -85,6 +85,7 @@ function LengthFigure({
         width={width}
         height={height}
         draggable={false}
+        style={{opacity: 1 - (character.lengthTransparency ?? 0) / 100}}
         className={character.lengthImageMirrored ? "field-character-image-mirrored" : undefined}
       />
       <Box

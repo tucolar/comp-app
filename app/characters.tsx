@@ -33,6 +33,8 @@ export type Character = {
   lengthImageBottomY: number;
   heightScaleAxis?: "x" | "y";
   lengthScaleAxis?: "x" | "y";
+  heightTransparency?: number;
+  lengthTransparency?: number;
   fieldX?: number;
   fieldY?: number;
   lengthFieldX?: number;

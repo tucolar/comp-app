@@ -53,6 +53,13 @@ export function CharacterSettings({
     if (Number.isFinite(value)) updateCharacter({fieldY: value});
   };
 
+  const onChangeTransparency = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Number(e.target.value);
+    if (Number.isFinite(value)) {
+      updateCharacter({heightTransparency: Math.round(Math.max(0, Math.min(value, 100)))});
+    }
+  };
+
   const closeCharacter = () => {
     setCharacters(characters.filter((_, characterIndex) => characterIndex !== id));
   }
@@ -148,6 +155,18 @@ export function CharacterSettings({
               Adjust crop
             </Button>
           </Stack>
+          <TextField
+            label="Transparency"
+            type="number"
+            size="small"
+            value={character.heightTransparency ?? 0}
+            onChange={onChangeTransparency}
+            sx={{maxWidth: 160}}
+            slotProps={{
+              input: {endAdornment: <InputAdornment position="end">%</InputAdornment>},
+              htmlInput: {min: 0, max: 100, step: 1},
+            }}
+          />
         </Stack>
       </CardContent>
     </Card>
@@ -243,6 +262,7 @@ function FieldImage({
             alt="Positioned"
             width={width}
             height={height}
+            style={{opacity: 1 - (character.heightTransparency ?? 0) / 100}}
             className={`field-character-image${character.imageMirrored ? " field-character-image-mirrored" : ""}`}
             draggable={false}
             

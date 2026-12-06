@@ -40,6 +40,13 @@ export function LengthComparator() {
     }
   };
 
+  const onChangeTransparency = (index: number, value: string) => {
+    const transparency = Number(value);
+    if (Number.isFinite(transparency)) {
+      updateCharacter(index, {lengthTransparency: Math.round(Math.max(0, Math.min(transparency, 100)))});
+    }
+  };
+
   const addFigure = () => setCharacters([...characters, newCharacter()]);
 
   const handleDragStart = (index: number) => (event: React.DragEvent<HTMLButtonElement>) => {
@@ -130,6 +137,18 @@ export function LengthComparator() {
                   slotProps={{
                     input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
                     htmlInput: {min: 0.1, step: "any"},
+                  }}
+                  fullWidth
+                />
+                <TextField
+                  type="number"
+                  size="small"
+                  label="Transparency"
+                  value={character.lengthTransparency ?? 0}
+                  onChange={(event) => onChangeTransparency(index, event.target.value)}
+                  slotProps={{
+                    input: {endAdornment: <InputAdornment position="end">%</InputAdornment>},
+                    htmlInput: {min: 0, max: 100, step: 1},
                   }}
                   fullWidth
                 />
