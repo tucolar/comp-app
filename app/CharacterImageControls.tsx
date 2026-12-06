@@ -66,6 +66,27 @@ async function rotateImage90Clockwise(imageUrl: string): Promise<{url: string; w
   };
 }
 
+function rotateCropClockwise(
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+  imageWidth: number,
+  imageHeight: number,
+) {
+  const cropLeft = Math.max(0, Math.min(left, imageWidth - 1));
+  const cropRight = Math.max(cropLeft + 1, Math.min(right, imageWidth));
+  const cropTop = Math.max(0, Math.min(top, imageHeight - 1));
+  const cropBottom = Math.max(cropTop + 1, Math.min(bottom, imageHeight));
+
+  return {
+    left: imageHeight - cropBottom,
+    right: imageHeight - cropTop,
+    top: cropLeft,
+    bottom: cropRight,
+  };
+}
+
 export function CharacterImageControls({id, orientation = "height"}: CharacterImageControlsProps) {
   const {characters, setCharacters} = useContext(CharactersContext);
   const character = characters[id] || emptyCharacter;
@@ -196,7 +217,54 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
 
     try {
       const rotated = await rotateImage90Clockwise(imageUrl);
-      replaceImage(rotated.url, rotated.width, rotated.height);
+      const previous = characters[id] || emptyCharacter;
+      const crop = isLengthImage
+        ? rotateCropClockwise(
+            previous.imageLengthStartX,
+            previous.imageLengthEndX,
+            previous.lengthImageTopY,
+            previous.lengthImageBottomY,
+            previous.lengthImageWidth,
+            previous.lengthImageHeight,
+          )
+        : rotateCropClockwise(
+            previous.imageCropLeftX,
+            previous.imageCropRightX,
+            previous.imageHeight - previous.imageHeadY,
+            previous.imageHeight - previous.imageFeetY,
+            previous.imageWidth,
+            previous.imageHeight,
+          );
+      if (imageUrl !== rotated.url && imageUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(imageUrl);
+      }
+
+      const next = [...characters];
+      next[id] = {
+        ...previous,
+        ...(isLengthImage
+          ? {
+              lengthImageUrl: rotated.url,
+              lengthImageWidth: rotated.width,
+              lengthImageHeight: rotated.height,
+              imageLengthStartX: crop.left,
+              imageLengthEndX: crop.right,
+              lengthImageTopY: crop.top,
+              lengthImageBottomY: crop.bottom,
+              lengthScaleAxis: (previous.lengthScaleAxis ?? "x") === "x" ? "y" : "x",
+            }
+          : {
+              imageUrl: rotated.url,
+              imageWidth: rotated.width,
+              imageHeight: rotated.height,
+              imageCropLeftX: crop.left,
+              imageCropRightX: crop.right,
+              imageHeadY: rotated.height - crop.top,
+              imageFeetY: rotated.height - crop.bottom,
+              heightScaleAxis: (previous.heightScaleAxis ?? "y") === "y" ? "x" : "y",
+            }),
+      };
+      setCharacters(next);
     } catch (error) {
       console.error("Could not rotate image", error);
       setImageError("Could not rotate this image.");
