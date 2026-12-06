@@ -119,18 +119,19 @@ body {
   display: block;
 }
 
-.picker-character-height-line {
-  position: absolute;
-  height: 2px;
-  background: #e45e55;
-  pointer-events: none;
-}
-
-.picker-character-length-line {
+.picker-character-crop-edge {
   position: absolute;
   top: 0;
   width: 2px;
   background: #e45e55;
+  pointer-events: none;
+}
+
+.picker-character-crop-edge-horizontal {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
   pointer-events: none;
 }
 

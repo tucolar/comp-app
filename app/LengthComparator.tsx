@@ -146,7 +146,7 @@ export function LengthComparator() {
                   fullWidth
                 />
                 <Button variant="outlined" onClick={() => setSelectedCharacter(index)}>
-                  Set left and right bounds
+                  Adjust crop
                 </Button>
               </Stack>
             </CardContent>

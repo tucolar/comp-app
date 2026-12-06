@@ -20,6 +20,8 @@ export type Character = {
   imageWidth: number;
   imageFeetY: number;
   imageHeadY: number;
+  imageCropLeftX: number;
+  imageCropRightX: number;
   lengthName: string;
   lengthImageUrl: string;
   lengthImageHeight: number;
@@ -27,6 +29,10 @@ export type Character = {
   lengthCM: number;
   imageLengthStartX: number;
   imageLengthEndX: number;
+  lengthImageTopY: number;
+  lengthImageBottomY: number;
+  heightScaleAxis?: "x" | "y";
+  lengthScaleAxis?: "x" | "y";
   fieldX?: number;
   fieldY?: number;
   lengthFieldX?: number;
@@ -85,6 +91,8 @@ export const emptyCharacter: Character = {
   imageWidth: heightImage.width,
   imageFeetY: 32,
   imageHeadY: 552,
+  imageCropLeftX: 0,
+  imageCropRightX: heightImage.width,
   lengthName: "BOLT",
   lengthImageUrl: boltImage.src,
   lengthImageHeight: boltImage.height,
@@ -92,6 +100,8 @@ export const emptyCharacter: Character = {
   lengthCM: 15,
   imageLengthStartX: 130,
   imageLengthEndX: 795,
+  lengthImageTopY: 0,
+  lengthImageBottomY: boltImage.height,
 }
 
 export function newCharacter(): Character {

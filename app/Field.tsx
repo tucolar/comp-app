@@ -182,10 +182,12 @@ function FieldImage({
   const imageHeightX = character.imageWidth;
   const charFeetY = character.imageFeetY;
   const charHeadY = character.imageHeadY;
-  const charHeightY = charHeadY - charFeetY;
+  const cropWidthX = Math.max(1, character.imageCropRightX - character.imageCropLeftX);
+  const cropHeightY = Math.max(1, charHeadY - charFeetY);
+  const scaleDimension = character.heightScaleAxis === "x" ? cropWidthX : cropHeightY;
 
   const charHeightPx = (charHeightCM / fieldHeightCM) * fieldHeight;
-  const scale = charHeightPx / charHeightY;
+  const scale = charHeightPx / scaleDimension;
 
 
   const y = -charFeetY * scale; // Y coordinate based on character's foot position

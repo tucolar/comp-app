@@ -130,7 +130,15 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
       startX + 1,
       Math.min(character.imageLengthEndX ?? character.lengthImageWidth, character.lengthImageWidth),
     );
-    const imageScale = (character.lengthCM / (endX - startX)) * pixelsPerCM;
+    const topY = Math.max(0, Math.min(character.lengthImageTopY ?? 0, character.lengthImageHeight - 1));
+    const bottomY = Math.max(
+      topY + 1,
+      Math.min(character.lengthImageBottomY ?? character.lengthImageHeight, character.lengthImageHeight),
+    );
+    const scaleDimension = character.lengthScaleAxis === "y"
+      ? bottomY - topY
+      : endX - startX;
+    const imageScale = (character.lengthCM / scaleDimension) * pixelsPerCM;
     const height = character.lengthImageHeight * imageScale;
     const top = character.lengthFieldY ?? result.nextDefaultTop;
     const visualStartX = character.lengthImageMirrored

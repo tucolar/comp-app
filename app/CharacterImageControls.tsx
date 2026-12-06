@@ -108,6 +108,8 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             lengthCM: defaults?.lengthCM ?? previous.lengthCM,
             imageLengthStartX: defaults?.imageLengthStartX ?? 0,
             imageLengthEndX: defaults?.imageLengthEndX ?? width,
+            lengthImageTopY: 0,
+            lengthImageBottomY: height,
           }
         : {
             ...(name ? {name} : {}),
@@ -117,6 +119,8 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
             heightCM: defaults?.heightCM ?? previous.heightCM,
             imageFeetY: defaults?.imageFeetY ?? 0,
             imageHeadY: defaults?.imageHeadY ?? height,
+            imageCropLeftX: 0,
+            imageCropRightX: width,
           }),
     };
 
@@ -239,6 +243,27 @@ export function CharacterImageControls({id, orientation = "height"}: CharacterIm
           />
         }
         label={<Typography variant="body2">Mirror image</Typography>}
+      />
+      <FormControlLabel
+        control={
+          <Switch
+            size="small"
+            checked={(isLengthImage ? character.lengthScaleAxis : character.heightScaleAxis)
+              === (isLengthImage ? "y" : "x")}
+            onChange={(event) => updateCharacter(
+              isLengthImage
+                ? {lengthScaleAxis: event.target.checked ? "y" : "x"}
+                : {heightScaleAxis: event.target.checked ? "x" : "y"},
+            )}
+          />
+        }
+        label={
+          <Typography variant="body2">
+            Scale using {isLengthImage
+              ? character.lengthScaleAxis === "y" ? "vertical" : "horizontal"
+              : character.heightScaleAxis === "x" ? "horizontal" : "vertical"} crop
+          </Typography>
+        }
       />
       {imageError && (
         <Typography variant="body2" color="error" role="alert">
