@@ -4,6 +4,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import {DrainCalculator} from "../DrainCalculator";
+import {LengthUnitConverter} from "../LengthUnitConverter";
 import {SiteHeader} from "../SiteHeader";
 import {WeightCalculator} from "../WeightCalculator";
 
@@ -23,6 +24,7 @@ export default function CalculatorsPage() {
           </Box>
           <DrainCalculator />
           <WeightCalculator />
+          <LengthUnitConverter />
         </Stack>
       </Container>
     </Box>
