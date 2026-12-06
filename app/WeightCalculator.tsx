@@ -17,6 +17,8 @@ export function WeightCalculator() {
   const [weightInput, setWeightInput] = useState("65");
   const [newHeightInput, setNewHeightInput] = useState("175");
   const [newShouldersInput, setNewShouldersInput] = useState("42");
+  const [widthCoefficientInput, setWidthCoefficientInput] = useState("1");
+  const [useWidthCoefficient, setUseWidthCoefficient] = useState(false);
   const [scaleByHeightOnly, setScaleByHeightOnly] = useState(false);
 
   const height = Number(heightInput);
@@ -24,16 +26,32 @@ export function WeightCalculator() {
   const weight = Number(weightInput);
   const newHeight = Number(newHeightInput);
   const newShoulders = Number(newShouldersInput);
+  const widthCoefficient = Number(widthCoefficientInput);
   const hasValidHeights = heightInput.trim() !== "" && Number.isFinite(height) && height > 0
     && newHeightInput.trim() !== "" && Number.isFinite(newHeight) && newHeight > 0;
   const hasValidWeight = weightInput.trim() !== "" && Number.isFinite(weight) && weight >= 0;
-  const hasValidShoulders = shouldersInput.trim() !== "" && Number.isFinite(shoulders) && shoulders > 0
-    && newShouldersInput.trim() !== "" && Number.isFinite(newShoulders) && newShoulders > 0;
-  const canCalculate = hasValidHeights && hasValidWeight && (scaleByHeightOnly || hasValidShoulders);
+  const hasValidInitialShoulders = shouldersInput.trim() !== ""
+    && Number.isFinite(shoulders) && shoulders > 0;
+  const hasValidNewShoulders = newShouldersInput.trim() !== ""
+    && Number.isFinite(newShoulders) && newShoulders > 0;
+  const hasValidWidthCoefficient = widthCoefficientInput.trim() !== ""
+    && Number.isFinite(widthCoefficient) && widthCoefficient > 0;
+  const canCalculateNewShoulders = hasValidHeights
+    && hasValidInitialShoulders
+    && hasValidWidthCoefficient;
+  const canCalculate = hasValidHeights && hasValidWeight && (
+    scaleByHeightOnly
+    || hasValidInitialShoulders && (
+      useWidthCoefficient ? hasValidWidthCoefficient : hasValidNewShoulders
+    )
+  );
+  const calculatedNewShoulders = useWidthCoefficient
+    ? (newHeight / height) * shoulders * widthCoefficient
+    : newShoulders;
   const newWeight = canCalculate
     ? scaleByHeightOnly
       ? weight * (newHeight / height) ** 3
-      : weight * (newHeight / height) * (newShoulders / shoulders) ** 2
+      : weight * (newHeight / height) * (calculatedNewShoulders / shoulders) ** 2
     : null;
 
   return (
@@ -43,7 +61,7 @@ export function WeightCalculator() {
           Weight
         </Typography>
         <Typography color="text.secondary">
-          Estimate weight at a new size using height and shoulder measurements.
+          Estimate weight at a new size using height, shoulder measurements, and an optional width coefficient.
         </Typography>
       </Box>
 
@@ -100,26 +118,46 @@ export function WeightCalculator() {
               />
               <TextField
                 type="number"
-                label="New shoulders (nsh)"
-                value={newShouldersInput}
-                onChange={(event) => setNewShouldersInput(event.target.value)}
+                label={useWidthCoefficient ? "Width coefficient" : "New shoulders (nsh)"}
+                value={useWidthCoefficient ? widthCoefficientInput : newShouldersInput}
+                onChange={(event) => {
+                  if (useWidthCoefficient) {
+                    setWidthCoefficientInput(event.target.value);
+                  } else {
+                    setNewShouldersInput(event.target.value);
+                  }
+                }}
                 disabled={scaleByHeightOnly}
                 slotProps={{
-                  input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
-                  htmlInput: {min: 0.1, step: "any"},
+                  input: useWidthCoefficient
+                    ? undefined
+                    : {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
+                  htmlInput: {min: useWidthCoefficient ? 0.01 : 0.1, step: "any"},
                 }}
               />
             </Box>
 
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={scaleByHeightOnly}
-                  onChange={(event) => setScaleByHeightOnly(event.target.checked)}
-                />
-              }
-              label="Scale only by height"
-            />
+            <Stack direction="row" useFlexGap sx={{flexWrap: "wrap", columnGap: 2, rowGap: 0.5}}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={useWidthCoefficient}
+                    disabled={scaleByHeightOnly}
+                    onChange={(event) => setUseWidthCoefficient(event.target.checked)}
+                  />
+                }
+                label="Use width coefficient"
+              />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={scaleByHeightOnly}
+                    onChange={(event) => setScaleByHeightOnly(event.target.checked)}
+                  />
+                }
+                label="Scale only by height"
+              />
+            </Stack>
 
             <Card
               variant="outlined"
@@ -138,8 +176,20 @@ export function WeightCalculator() {
                   <Typography variant="body2" color="text.secondary">
                     {scaleByHeightOnly
                       ? "nw = w * (nh / h)^3"
+                      : useWidthCoefficient
+                        ? "nsh = (nh / h) * sh * width_coeff; nw = w * (nh / h) * (nsh / sh)^2"
                       : "nw = w * (nh / h) * (nsh / sh)^2"}
                   </Typography>
+                  {useWidthCoefficient && !scaleByHeightOnly && (
+                    <Box sx={{pt: 1}}>
+                      <Typography variant="overline" color="text.secondary" sx={{fontWeight: 700}}>
+                        New shoulders (nsh)
+                      </Typography>
+                      <Typography variant="h5" component="p" sx={{fontWeight: 700}}>
+                        {canCalculateNewShoulders ? `${calculatedNewShoulders.toFixed(2)} cm` : "—"}
+                      </Typography>
+                    </Box>
+                  )}
                 </Stack>
               </CardContent>
             </Card>
