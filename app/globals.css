@@ -37,7 +37,7 @@ body {
 }
 
 .length-map-content {
-  z-index: 0;
+  z-index: 3;
 }
 
 .field-ground {
@@ -208,11 +208,7 @@ body {
   pointer-events: none;
 }
 
-.length-field {
-  touch-action: none;
-}
-
-.length-negative-floor {
+.length-negative-ground {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -220,6 +216,29 @@ body {
   z-index: 0;
   background: #e6eeeb;
   pointer-events: none;
+}
+
+.length-grid-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+.length-grid-line-major {
+  width: 2px;
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.length-original-border {
+  z-index: 2;
+}
+
+.length-field {
+  touch-action: none;
 }
 
 .length-ruler-label {

@@ -15,8 +15,8 @@ import Typography from "@mui/material/Typography";
 import {CharactersContext, FieldContext} from "./characters";
 
 type LengthFieldProps = {
-  scaleLengthCM: number;
-  setScaleLengthCM: Dispatch<SetStateAction<number>>;
+  borderLengthCM: number;
+  setBorderLengthCM: Dispatch<SetStateAction<number>>;
 };
 
 type PositionedCharacter = {
@@ -26,6 +26,9 @@ type PositionedCharacter = {
   scale: number;
   height: number;
 };
+
+const GRID_INTERVALS_CM = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+const RULER_INTERVALS_CM = [2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
 
 function LengthFigure({
   id,
@@ -121,7 +124,7 @@ function LengthFigure({
   );
 }
 
-export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps) {
+export function LengthField({borderLengthCM, setBorderLengthCM}: LengthFieldProps) {
   const {characters, setCharacters} = useContext(CharactersContext);
   const {fieldHeight} = useContext(FieldContext);
   const [rulerPoints, setRulerPoints] = useState<{x: number; y: number}[]>([]);
@@ -129,6 +132,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({x: 0, y: 0});
   const [isPanning, setIsPanning] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const rulerStart = useRef<{pointerId: number; point: {x: number; y: number}} | null>(null);
   const panStart = useRef<{
     pointerId: number;
@@ -142,15 +146,22 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   useEffect(() => {
     viewportState.current = {zoom, pan};
   }, [zoom, pan]);
+  useEffect(() => {
+    const viewport = fieldViewportRef.current;
+    if (!viewport) return;
+    const observer = new ResizeObserver(() => setViewportWidth(viewport.clientWidth));
+    observer.observe(viewport);
+    setViewportWidth(viewport.clientWidth);
+    return () => observer.disconnect();
+  }, []);
   const rulerWidth = 720;
   const rulerStartX = 112;
-  const fieldWidth = rulerStartX + rulerWidth + 96;
-  const pixelsPerCM = rulerWidth / scaleLengthCM;
+  const pixelsPerCM = rulerWidth / 75;
+  const fieldWidth = rulerStartX + Math.max(rulerWidth, borderLengthCM * pixelsPerCM) + 96;
   const defaultPixelsPerCM = rulerWidth / 75;
   const defaultTopCM = 128 / defaultPixelsPerCM;
   const defaultGapCM = 64 / defaultPixelsPerCM;
-  const tick10 = pixelsPerCM * 10;
-  const tick100 = pixelsPerCM * 100;
+  const visibleWidth = viewportWidth || fieldWidth;
 
   const layout = characters.reduce<{
     positions: PositionedCharacter[];
@@ -201,10 +212,32 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     1000,
   );
   const viewportHeight = Math.max(fieldHeight * 2, 1000);
+  const gridStepCM = GRID_INTERVALS_CM.find(
+    (step) => step * pixelsPerCM * zoom >= 20,
+  ) ?? GRID_INTERVALS_CM[GRID_INTERVALS_CM.length - 1];
+  const rulerStepCM = RULER_INTERVALS_CM.find(
+    (step) => step * pixelsPerCM * zoom >= 60,
+  ) ?? RULER_INTERVALS_CM[RULER_INTERVALS_CM.length - 1];
+  const firstGridLineIndex = Math.floor(
+    (-pan.x / zoom - rulerStartX) / pixelsPerCM / gridStepCM,
+  );
+  const lastGridLineIndex = Math.ceil(
+    (visibleWidth / zoom - pan.x / zoom - rulerStartX) / pixelsPerCM / gridStepCM,
+  );
+  const gridLines = Array.from(
+    {length: Math.max(0, lastGridLineIndex - firstGridLineIndex + 1)},
+    (_, index) => {
+      const lengthIndex = firstGridLineIndex + index;
+      return {
+        lengthIndex,
+        left: pan.x + (rulerStartX + lengthIndex * gridStepCM * pixelsPerCM) * zoom,
+      };
+    },
+  );
 
   const onChangeScale = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
-    if (Number.isFinite(value) && value > 0) setScaleLengthCM(value);
+    if (Number.isFinite(value) && value > 0) setBorderLengthCM(value);
   };
 
   const getRulerPoint = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -328,9 +361,16 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     setCharacters(next);
   };
 
+  const visibleStartCM = Math.max(0, (-pan.x / zoom - rulerStartX) / pixelsPerCM);
+  const visibleEndCM = Math.min(
+    borderLengthCM,
+    (visibleWidth / zoom - pan.x / zoom - rulerStartX) / pixelsPerCM,
+  );
+  const firstRulerLabel = Math.ceil(visibleStartCM / rulerStepCM) * rulerStepCM;
+  const lastRulerLabel = Math.floor(visibleEndCM / rulerStepCM) * rulerStepCM;
   const rulerLabels = Array.from(
-    {length: Math.floor(scaleLengthCM / 50) + 1},
-    (_, index) => index * 50,
+    {length: Math.max(0, Math.floor((lastRulerLabel - firstRulerLabel) / rulerStepCM) + 1)},
+    (_, index) => firstRulerLabel + index * rulerStepCM,
   );
 
   return (
@@ -370,10 +410,10 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
               data-map-controls=""
           >
             <TextField
-              label="Ruler length"
+              label="Border length"
               type="number"
               size="small"
-              value={scaleLengthCM}
+              value={borderLengthCM}
               onChange={onChangeScale}
               sx={{width: 150}}
               slotProps={{
@@ -434,31 +474,33 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
             <Button size="small" onClick={resetView}>Reset</Button>
           </Paper>
           <Box
+            className="length-negative-ground"
+            style={{width: `${Math.max(0, pan.x + rulerStartX * zoom)}px`}}
+          />
+          {gridLines.map(({lengthIndex, left}) => (
+            <div
+              key={lengthIndex}
+              className={`length-grid-line${gridStepCM >= 100 || lengthIndex * gridStepCM % 100 === 0 ? " length-grid-line-major" : ""}`}
+              style={{left: `${left}px`}}
+            />
+          ))}
+          <div
+            className="field-original-border length-original-border"
+            style={{
+              left: `${pan.x}px`,
+              top: `${pan.y}px`,
+              width: `${(rulerStartX + borderLengthCM * pixelsPerCM) * zoom}px`,
+              height: `${viewportHeight * zoom}px`,
+            }}
+          />
+          <Box
             className="length-map-content"
             style={{
               width: `${fieldWidth}px`,
               height: `${contentHeightPx}px`,
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-              backgroundImage: `
-                repeating-linear-gradient(
-                  to right,
-                  transparent 0,
-                  transparent ${Math.max(tick10 - 1, 0)}px,
-                  rgba(0,0,0,0.12) ${Math.max(tick10 - 1, 0)}px,
-                  rgba(0,0,0,0.12) ${tick10}px
-                ),
-                repeating-linear-gradient(
-                  to right,
-                  transparent 0,
-                  transparent ${Math.max(tick100 - 1, 0)}px,
-                  rgba(0,0,0,0.34) ${Math.max(tick100 - 1, 0)}px,
-                  rgba(0,0,0,0.34) ${tick100}px
-                )
-              `,
-              backgroundPosition: `${rulerStartX}px 0, ${rulerStartX}px 0`,
             }}
           >
-            <Box className="length-negative-floor" sx={{width: `${rulerStartX}px`}} />
             <Box className="length-axis" sx={{left: `${rulerStartX}px`}} />
 
             {positionedCharacters.map((position) => (

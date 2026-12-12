@@ -18,7 +18,7 @@ import {Picker} from "./Picker";
 export function LengthComparator() {
   const {characters, setCharacters} = useContext(CharactersContext);
   const {setSelectedCharacter} = useContext(SelectedCharacterContext);
-  const [scaleLengthCM, setScaleLengthCM] = useState(75);
+  const [borderLengthCM, setBorderLengthCM] = useState(75);
 
   const updateCharacter = (index: number, patch: Partial<Character>) => {
     const next = [...characters];
@@ -189,7 +189,7 @@ export function LengthComparator() {
                 The left crop edges share a start line; lengths are marked at each right edge.
               </Typography>
             </Box>
-            <LengthField scaleLengthCM={scaleLengthCM} setScaleLengthCM={setScaleLengthCM} />
+            <LengthField borderLengthCM={borderLengthCM} setBorderLengthCM={setBorderLengthCM} />
           </Stack>
         </CardContent>
       </Card>
