@@ -18,6 +18,9 @@ import Typography from "@mui/material/Typography";
 import {emptyCharacter, CharactersContext, SelectedCharacterContext, FieldContext, type Character} from "./characters";
 import {CharacterImageControls} from "./CharacterImageControls";
 
+const GRID_INTERVALS_CM = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+const RULER_INTERVALS_CM = [2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+
 export function CharacterSettings({
   id,
   onDragStart,
@@ -349,24 +352,29 @@ export function Field() {
     } = useContext(FieldContext)
 
     const pixelsPerCM = fieldHeight / fieldScaleHeightCM;
-    const pxPer10cm = 10 * pixelsPerCM;
     const borderHeightPx = borderHeightCM * pixelsPerCM;
     const viewportHeight = borderHeightPx + fieldFeetY;
     const rulerPixelsPerCM = pixelsPerCM * zoom;
     const fieldBottomY = pan.y + borderHeightPx * zoom;
+    const rulerStepCM = RULER_INTERVALS_CM.find(
+      (step) => step * rulerPixelsPerCM >= 60,
+    ) ?? RULER_INTERVALS_CM[RULER_INTERVALS_CM.length - 1];
     const firstHeightLabel = Math.max(
       0,
-      Math.ceil((fieldBottomY - viewportHeight) / rulerPixelsPerCM / 50) * 50,
+      Math.ceil((fieldBottomY - viewportHeight) / rulerPixelsPerCM / rulerStepCM) * rulerStepCM,
     );
     const lastHeightLabel = Math.min(
       borderHeightCM,
-      Math.floor(fieldBottomY / rulerPixelsPerCM / 50) * 50,
+      Math.floor(fieldBottomY / rulerPixelsPerCM / rulerStepCM) * rulerStepCM,
     );
     const heightRulerLabels = Array.from(
-      {length: Math.max(0, Math.floor((lastHeightLabel - firstHeightLabel) / 50) + 1)},
-      (_, index) => firstHeightLabel + index * 50,
+      {length: Math.max(0, Math.floor((lastHeightLabel - firstHeightLabel) / rulerStepCM) + 1)},
+      (_, index) => firstHeightLabel + index * rulerStepCM,
     );
-    const gridStepPixels = pxPer10cm * zoom;
+    const gridStepCM = GRID_INTERVALS_CM.find(
+      (step) => step * rulerPixelsPerCM >= 20,
+    ) ?? GRID_INTERVALS_CM[GRID_INTERVALS_CM.length - 1];
+    const gridStepPixels = gridStepCM * rulerPixelsPerCM;
     const firstGridLineIndex = Math.floor((fieldBottomY - viewportHeight) / gridStepPixels);
     const lastGridLineIndex = Math.ceil(fieldBottomY / gridStepPixels);
     const gridLines = Array.from(
@@ -675,7 +683,7 @@ export function Field() {
             {gridLines.map(({heightIndex, top}) => (
               <div
                 key={heightIndex}
-                className={`field-grid-line${heightIndex % 10 === 0 ? " field-grid-line-major" : ""}`}
+                className={`field-grid-line${gridStepCM >= 100 || heightIndex * gridStepCM % 100 === 0 ? " field-grid-line-major" : ""}`}
                 style={{top: `${top}px`}}
               />
             ))}
