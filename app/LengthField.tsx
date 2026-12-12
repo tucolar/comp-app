@@ -124,12 +124,15 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   const rulerStartX = 112;
   const fieldWidth = rulerStartX + rulerWidth + 96;
   const pixelsPerCM = rulerWidth / scaleLengthCM;
+  const defaultPixelsPerCM = rulerWidth / 75;
+  const defaultTopCM = 128 / defaultPixelsPerCM;
+  const defaultGapCM = 64 / defaultPixelsPerCM;
   const tick10 = pixelsPerCM * 10;
   const tick100 = pixelsPerCM * 100;
 
   const layout = characters.reduce<{
     positions: PositionedCharacter[];
-    nextDefaultTop: number;
+    nextDefaultTopCM: number;
   }>((result, character, id) => {
     const startX = Math.max(0, Math.min(character.imageLengthStartX ?? 0, character.lengthImageWidth - 1));
     const endX = Math.max(
@@ -146,7 +149,8 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
       : endX - startX;
     const imageScale = (character.lengthCM / scaleDimension) * pixelsPerCM;
     const height = character.lengthImageHeight * imageScale;
-    const top = character.lengthFieldY ?? result.nextDefaultTop;
+    const topCM = character.lengthFieldYCM ?? result.nextDefaultTopCM;
+    const top = topCM * pixelsPerCM;
     const visualStartX = character.lengthImageMirrored
       ? character.lengthImageWidth - endX
       : startX;
@@ -156,17 +160,24 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
         ...result.positions,
         {
           id,
-          left: rulerStartX - visualStartX * imageScale + (character.lengthFieldX ?? 0),
+          left: rulerStartX - visualStartX * imageScale + (character.lengthFieldXCM ?? 0) * pixelsPerCM,
           top,
           scale: imageScale,
           height,
         },
       ],
-      nextDefaultTop: Math.max(result.nextDefaultTop, top + height + 64),
+      nextDefaultTopCM: Math.max(
+        result.nextDefaultTopCM,
+        topCM + height / pixelsPerCM + defaultGapCM,
+      ),
     };
-  }, {positions: [], nextDefaultTop: 128});
+  }, {positions: [], nextDefaultTopCM: defaultTopCM});
   const positionedCharacters = layout.positions;
-  const fieldHeightPx = Math.max(fieldHeight * 2, layout.nextDefaultTop + 32, 1000);
+  const fieldHeightPx = Math.max(
+    fieldHeight * 2,
+    layout.nextDefaultTopCM * pixelsPerCM + 32 * pixelsPerCM / defaultPixelsPerCM,
+    1000,
+  );
 
   const onChangeScale = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
@@ -214,7 +225,10 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     const imageHeight = positionedCharacters[id]?.height ?? 0;
     next[id] = {
       ...next[id],
-      lengthFieldY: Math.min(top, Math.max(0, fieldHeightPx - imageHeight)),
+      lengthFieldYCM: Math.min(
+        top / pixelsPerCM,
+        Math.max(0, (fieldHeightPx - imageHeight) / pixelsPerCM),
+      ),
     };
     setCharacters(next);
   };

@@ -50,7 +50,7 @@ export function CharacterSettings({
 
   const onChangeFieldY = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(e.target.value);
-    if (Number.isFinite(value)) updateCharacter({fieldY: value});
+    if (Number.isFinite(value)) updateCharacter({fieldYCM: value});
   };
 
   const onChangeTransparency = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,11 +139,11 @@ export function CharacterSettings({
               label="Y offset"
               type="number"
               size="small"
-              value={character.fieldY ?? 0}
+              value={character.fieldYCM ?? 0}
               onChange={onChangeFieldY}
               sx={{flex: 1, minWidth: 100}}
               slotProps={{
-                input: {endAdornment: <InputAdornment position="end">px</InputAdornment>},
+                input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
                 htmlInput: {step: "any"},
               }}
             />
@@ -191,7 +191,8 @@ function FieldImage({
   const {characters} = useContext(CharactersContext)
 
   const character = characters[id] || emptyCharacter;
-  const left = character.fieldX ?? 10 + x;
+  const pixelsPerCM = fieldHeight / fieldHeightCM;
+  const left = (character.fieldXCM ?? x) * pixelsPerCM;
   const dragStart = useRef<{pointerId: number; clientX: number; left: number} | null>(null);
 
   // const imageUrl = '/ych.png';
@@ -213,7 +214,7 @@ function FieldImage({
   const height = imageHeightY * scale; // Height of the image scaled to character's height
   const width = imageHeightX * scale;
 
-  const yOffset = fieldHeight - y - height + (character.fieldY ?? 0);
+  const yOffset = fieldHeight - y - height + (character.fieldYCM ?? 0) * pixelsPerCM;
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggable) return;
@@ -227,7 +228,10 @@ function FieldImage({
     if (!isDraggable) return;
     const start = dragStart.current;
     if (!start || start.pointerId !== event.pointerId) return;
-    onPositionChange(id, Math.max(0, start.left + event.clientX - start.clientX));
+    onPositionChange(
+      id,
+      Math.max(0, start.left + event.clientX - start.clientX) / pixelsPerCM,
+    );
   };
 
   const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -316,7 +320,7 @@ export function Field() {
 
 
 
-    const {fieldHeightCM, fieldHeight, fieldFeetY, fieldDistance, setFieldHeightCM} = useContext(FieldContext)
+    const {fieldHeightCM, fieldHeight, fieldFeetY, fieldDistanceCM, setFieldHeightCM} = useContext(FieldContext)
 
     const pxPer10cm = (10 / fieldHeightCM) * fieldHeight;
     const pxPer100cm = (100 / fieldHeightCM) * fieldHeight;
@@ -328,7 +332,7 @@ export function Field() {
 
     const onCharacterPositionChange = (id: number, fieldX: number) => {
         const nextCharacters = [...characters];
-        nextCharacters[id] = {...nextCharacters[id], fieldX};
+        nextCharacters[id] = {...nextCharacters[id], fieldXCM: fieldX};
         setCharacters(nextCharacters);
     };
 
@@ -458,7 +462,7 @@ export function Field() {
             {
                 characters.map((e, index) => {
 
-                    const x = 10 + fieldDistance * index
+                    const x = 5 + fieldDistanceCM * index
 
                     return (
                         // <CharacterSettings key={index} id={index} />

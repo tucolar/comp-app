@@ -37,10 +37,10 @@ export type Character = {
   lengthScaleAxis?: "x" | "y";
   heightTransparency?: number;
   lengthTransparency?: number;
-  fieldX?: number;
-  fieldY?: number;
-  lengthFieldX?: number;
-  lengthFieldY?: number;
+  fieldXCM?: number;
+  fieldYCM?: number;
+  lengthFieldXCM?: number;
+  lengthFieldYCM?: number;
   imageMirrored?: boolean;
   lengthImageMirrored?: boolean;
 };
@@ -186,7 +186,7 @@ export const emptyField = {
   fieldHeightCM: 250,
   fieldHeight: 500,
   fieldFeetY: 50,
-  fieldDistance: 250,
+  fieldDistanceCM: 125,
   setFieldHeightCM: (value: number) => {}
 }
 
@@ -196,7 +196,7 @@ export const FieldContext = createContext<{
   fieldHeightCM: number;
   fieldHeight: number;
   fieldFeetY: number;
-  fieldDistance: number;
+  fieldDistanceCM: number;
   setFieldHeightCM: (value: number) => void;
 }>({...emptyField, setFieldHeightCM: () => {}})
 export const SelectedCharacterContext = createContext<{

@@ -36,7 +36,7 @@ export function LengthComparator() {
   const onChangeLengthOffset = (index: number, value: string) => {
     const offset = Number(value);
     if (Number.isFinite(offset)) {
-      updateCharacter(index, {lengthFieldX: offset});
+      updateCharacter(index, {lengthFieldXCM: offset});
     }
   };
 
@@ -156,10 +156,10 @@ export function LengthComparator() {
                   type="number"
                   size="small"
                   label="X offset"
-                  value={character.lengthFieldX ?? 0}
+                  value={character.lengthFieldXCM ?? 0}
                   onChange={(event) => onChangeLengthOffset(index, event.target.value)}
                   slotProps={{
-                    input: {endAdornment: <InputAdornment position="end">px</InputAdornment>},
+                    input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
                     htmlInput: {step: "any"},
                   }}
                   fullWidth
