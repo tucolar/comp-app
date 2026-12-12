@@ -21,25 +21,88 @@ body {
 
 .field {
   width: 100%;
+  touch-action: none;
 }
 
-.field-background {
+.field-map-content,
+.length-map-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+.field-map-content {
+  z-index: 2;
+}
+
+.length-map-content {
+  z-index: 0;
+}
+
+.field-ground {
   position: absolute;
   right: 0;
   left: 0;
   z-index: 0;
-  background-color: #fbfcfc;
+  background: #e6eeeb;
   pointer-events: none;
 }
 
-.field-background-floor {
+.field-grid-line {
   position: absolute;
   right: 0;
-  bottom: 0;
   left: 0;
   z-index: 1;
-  background: #e6eeeb;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.12);
   pointer-events: none;
+}
+
+.field-grid-line-major {
+  height: 2px;
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.field-original-border {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 2px solid #176b5b;
+  pointer-events: none;
+}
+
+.field-height-axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  border-left: 2px dashed #176b5b;
+  pointer-events: none;
+}
+
+.field-height-ruler-mark {
+  position: absolute;
+  left: 0;
+  z-index: 5;
+  width: 14px;
+  height: 1px;
+  background: #64746f;
+  pointer-events: none;
+}
+
+.field-height-ruler-label {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: 4px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #64746f;
+  transform: translateY(-50%);
+  white-space: nowrap;
 }
 
 .field-character {
@@ -145,6 +208,10 @@ body {
   pointer-events: none;
 }
 
+.length-field {
+  touch-action: none;
+}
+
 .length-negative-floor {
   position: absolute;
   top: 0;
@@ -158,7 +225,7 @@ body {
 .length-ruler-label {
   position: absolute;
   top: 92px;
-  z-index: 2;
+  z-index: 5;
   padding: 2px 4px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.88);

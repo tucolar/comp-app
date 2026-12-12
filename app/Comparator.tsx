@@ -101,7 +101,7 @@ export function Comparator() {
                         <Box>
                             <Typography variant="h6" sx={{fontWeight: 700}}>Height comparison</Typography>
                             <Typography variant="body2" color="text.secondary">
-                                Drag figures to position them. Click twice on the scale to measure a distance.
+                                Drag figures to position them; drag empty field space to pan and use the mouse wheel to zoom. In ruler mode, drag to measure.
                             </Typography>
                         </Box>
                         <Field />

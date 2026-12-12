@@ -1,9 +1,11 @@
 "use client";
 
-import {useContext, useRef, useState} from "react";
+import {useCallback, useContext, useEffect, useRef, useState} from "react";
 import type {Dispatch, SetStateAction} from "react";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Switch from "@mui/material/Switch";
@@ -31,9 +33,11 @@ function LengthFigure({
   top,
   scale,
   height,
+  zoom,
   isDraggable,
   onPositionChange,
 }: PositionedCharacter & {
+  zoom: number;
   isDraggable: boolean;
   onPositionChange: (id: number, top: number) => void;
 }) {
@@ -61,7 +65,10 @@ function LengthFigure({
     if (!isDraggable) return;
     const start = dragStart.current;
     if (!start || start.pointerId !== event.pointerId) return;
-    onPositionChange(id, Math.max(0, start.top + event.clientY - start.clientY));
+    onPositionChange(
+      id,
+      Math.max(0, start.top + (event.clientY - start.clientY) / zoom),
+    );
   };
 
   const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -119,7 +126,22 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   const {fieldHeight} = useContext(FieldContext);
   const [rulerPoints, setRulerPoints] = useState<{x: number; y: number}[]>([]);
   const [isRulerEnabled, setIsRulerEnabled] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({x: 0, y: 0});
+  const [isPanning, setIsPanning] = useState(false);
   const rulerStart = useRef<{pointerId: number; point: {x: number; y: number}} | null>(null);
+  const panStart = useRef<{
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const fieldViewportRef = useRef<HTMLDivElement>(null);
+  const viewportState = useRef({zoom, pan});
+  useEffect(() => {
+    viewportState.current = {zoom, pan};
+  }, [zoom, pan]);
   const rulerWidth = 720;
   const rulerStartX = 112;
   const fieldWidth = rulerStartX + rulerWidth + 96;
@@ -173,11 +195,12 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     };
   }, {positions: [], nextDefaultTopCM: defaultTopCM});
   const positionedCharacters = layout.positions;
-  const fieldHeightPx = Math.max(
+  const contentHeightPx = Math.max(
     fieldHeight * 2,
     layout.nextDefaultTopCM * pixelsPerCM + 32 * pixelsPerCM / defaultPixelsPerCM,
     1000,
   );
+  const viewportHeight = Math.max(fieldHeight * 2, 1000);
 
   const onChangeScale = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
@@ -187,21 +210,42 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   const getRulerPoint = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
+      x: (event.clientX - rect.left - pan.x) / zoom / pixelsPerCM,
+      y: (event.clientY - rect.top - pan.y) / zoom / pixelsPerCM,
     };
   };
 
   const onPointerDownField = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!isRulerEnabled || event.button !== 0) return;
+    if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    const point = getRulerPoint(event);
-    rulerStart.current = {pointerId: event.pointerId, point};
-    setRulerPoints([point, point]);
+    if (isRulerEnabled) {
+      const point = getRulerPoint(event);
+      rulerStart.current = {pointerId: event.pointerId, point};
+      setRulerPoints([point, point]);
+    } else {
+      panStart.current = {
+        pointerId: event.pointerId,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        x: pan.x,
+        y: pan.y,
+      };
+      setIsPanning(true);
+    }
   };
 
   const onPointerMoveField = (event: React.PointerEvent<HTMLDivElement>) => {
+    const startPan = panStart.current;
+    if (startPan?.pointerId === event.pointerId) {
+      const nextPan = {
+        x: startPan.x + event.clientX - startPan.clientX,
+        y: startPan.y + event.clientY - startPan.clientY,
+      };
+      viewportState.current = {zoom, pan: nextPan};
+      setPan(nextPan);
+      return;
+    }
     const start = rulerStart.current;
     if (!start || start.pointerId !== event.pointerId) return;
     const point = getRulerPoint(event);
@@ -209,15 +253,66 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   };
 
   const stopMeasuring = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (rulerStart.current?.pointerId !== event.pointerId) return;
-    rulerStart.current = null;
+    if (rulerStart.current?.pointerId === event.pointerId) rulerStart.current = null;
+    if (panStart.current?.pointerId === event.pointerId) {
+      panStart.current = null;
+      setIsPanning(false);
+    }
+  };
+
+  const zoomTo = useCallback((requestedZoom: number, x: number, y: number) => {
+    const current = viewportState.current;
+    const nextZoom = Math.max(0.25, Math.min(4, requestedZoom));
+    const zoomRatio = nextZoom / current.zoom;
+    const nextPan = {
+      x: x - (x - current.pan.x) * zoomRatio,
+      y: y - (y - current.pan.y) * zoomRatio,
+    };
+    viewportState.current = {zoom: nextZoom, pan: nextPan};
+    setPan(nextPan);
+    setZoom(nextZoom);
+  }, [setPan, setZoom]);
+
+  useEffect(() => {
+    const viewport = fieldViewportRef.current;
+    if (!viewport) return;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-map-controls]")) return;
+      event.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const pointerX = event.clientX - rect.left;
+      const pointerY = event.clientY - rect.top;
+      const current = viewportState.current;
+      zoomTo(current.zoom * Math.exp(-event.deltaY * 0.001), pointerX, pointerY);
+    };
+
+    viewport.addEventListener("wheel", onWheel, {passive: false});
+    return () => viewport.removeEventListener("wheel", onWheel);
+  }, [zoomTo]);
+
+  const zoomByControl = (factor: number) => {
+    const viewport = fieldViewportRef.current;
+    if (!viewport) return;
+    zoomTo(
+      viewportState.current.zoom * factor,
+      viewport.clientWidth / 2,
+      viewport.clientHeight / 2,
+    );
+  };
+
+  const resetView = () => {
+    const nextPan = {x: 0, y: 0};
+    viewportState.current = {zoom: 1, pan: nextPan};
+    setZoom(1);
+    setPan(nextPan);
   };
 
   const measuredLengthCM = rulerPoints.length === 2
     ? Math.hypot(
       rulerPoints[1].x - rulerPoints[0].x,
       rulerPoints[1].y - rulerPoints[0].y,
-    ) / pixelsPerCM
+    )
     : 0;
 
   const onPositionChange = (id: number, top: number) => {
@@ -227,7 +322,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
       ...next[id],
       lengthFieldYCM: Math.min(
         top / pixelsPerCM,
-        Math.max(0, (fieldHeightPx - imageHeight) / pixelsPerCM),
+        Math.max(0, (contentHeightPx - imageHeight) / pixelsPerCM),
       ),
     };
     setCharacters(next);
@@ -242,32 +337,19 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     <>
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
         <Box
+          ref={fieldViewportRef}
           className="length-field"
           onPointerDown={onPointerDownField}
           onPointerMove={onPointerMoveField}
           onPointerUp={stopMeasuring}
           onPointerCancel={stopMeasuring}
           style={{
-            width: `${fieldWidth}px`,
-            height: `${fieldHeightPx}px`,
-            backgroundImage: `
-              repeating-linear-gradient(
-                to right,
-                transparent 0,
-                transparent ${Math.max(tick10 - 1, 0)}px,
-                rgba(0,0,0,0.12) ${Math.max(tick10 - 1, 0)}px,
-                rgba(0,0,0,0.12) ${tick10}px
-              ),
-              repeating-linear-gradient(
-                to right,
-                transparent 0,
-                transparent ${Math.max(tick100 - 1, 0)}px,
-                rgba(0,0,0,0.34) ${Math.max(tick100 - 1, 0)}px,
-                rgba(0,0,0,0.34) ${tick100}px
-              )
-            `,
-            backgroundPosition: `${rulerStartX}px 0, ${rulerStartX}px 0`,
+            height: `${viewportHeight}px`,
+            cursor: isRulerEnabled ? "crosshair" : isPanning ? "grabbing" : "grab",
           }}
+          title={isRulerEnabled
+            ? "Drag to measure; use the mouse wheel to zoom."
+            : "Drag empty space to pan; use the mouse wheel to zoom."}
         >
           <Paper
             elevation={2}
@@ -285,6 +367,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
             }}
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => event.stopPropagation()}
+              data-map-controls=""
           >
             <TextField
               label="Ruler length"
@@ -305,7 +388,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
                   ? rulerPoints.length === 2
                     ? `${Math.round(measuredLengthCM * 10) / 10} cm`
                     : "Drag to measure"
-                  : "Drag figures to arrange"}
+                  : "Drag empty space to pan; wheel to zoom"}
               </Typography>
             </Box>
             <FormControlLabel
@@ -324,61 +407,117 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
               sx={{mr: 0}}
             />
           </Paper>
-          <Box className="length-negative-floor" sx={{width: `${rulerStartX}px`}} />
-          <Box className="length-axis" sx={{left: `${rulerStartX}px`}} />
+          <Paper
+            elevation={2}
+            sx={{
+              position: "absolute",
+              top: "50%",
+              right: 12,
+              zIndex: 100,
+              p: 0.5,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              transform: "translateY(-50%)",
+            }}
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+            data-map-controls=""
+          >
+            <IconButton size="small" aria-label="Zoom in" onClick={() => zoomByControl(1.2)}>
+              +
+            </IconButton>
+            <Typography variant="caption">{Math.round(zoom * 100)}%</Typography>
+            <IconButton size="small" aria-label="Zoom out" onClick={() => zoomByControl(1 / 1.2)}>
+              -
+            </IconButton>
+            <Button size="small" onClick={resetView}>Reset</Button>
+          </Paper>
+          <Box
+            className="length-map-content"
+            style={{
+              width: `${fieldWidth}px`,
+              height: `${contentHeightPx}px`,
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              backgroundImage: `
+                repeating-linear-gradient(
+                  to right,
+                  transparent 0,
+                  transparent ${Math.max(tick10 - 1, 0)}px,
+                  rgba(0,0,0,0.12) ${Math.max(tick10 - 1, 0)}px,
+                  rgba(0,0,0,0.12) ${tick10}px
+                ),
+                repeating-linear-gradient(
+                  to right,
+                  transparent 0,
+                  transparent ${Math.max(tick100 - 1, 0)}px,
+                  rgba(0,0,0,0.34) ${Math.max(tick100 - 1, 0)}px,
+                  rgba(0,0,0,0.34) ${tick100}px
+                )
+              `,
+              backgroundPosition: `${rulerStartX}px 0, ${rulerStartX}px 0`,
+            }}
+          >
+            <Box className="length-negative-floor" sx={{width: `${rulerStartX}px`}} />
+            <Box className="length-axis" sx={{left: `${rulerStartX}px`}} />
+
+            {positionedCharacters.map((position) => (
+              <LengthFigure
+                key={position.id}
+                {...position}
+                zoom={zoom}
+                isDraggable={!isRulerEnabled}
+                onPositionChange={onPositionChange}
+              />
+            ))}
+            <svg
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: "100%",
+                zIndex: 4,
+                pointerEvents: "none",
+              }}
+            >
+              {rulerPoints.length === 2 && (
+                <line
+                  x1={rulerPoints[0].x * pixelsPerCM}
+                  y1={rulerPoints[0].y * pixelsPerCM}
+                  x2={rulerPoints[1].x * pixelsPerCM}
+                  y2={rulerPoints[1].y * pixelsPerCM}
+                  stroke="#ff3b30"
+                  strokeWidth="2"
+                />
+              )}
+              {rulerPoints.map((point, index) => (
+                <circle
+                  key={index}
+                  cx={point.x * pixelsPerCM}
+                  cy={point.y * pixelsPerCM}
+                  r={3}
+                  fill="#007aff"
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+              ))}
+            </svg>
+          </Box>
           {rulerLabels.map((label) => (
             <Typography
               key={label}
               variant="caption"
               className="length-ruler-label"
-              style={{left: `${rulerStartX + label * pixelsPerCM}px`}}
+              style={{
+                left: `${pan.x + (rulerStartX + label * pixelsPerCM) * zoom}px`,
+                top: 92,
+              }}
             >
               {label}
             </Typography>
           ))}
-
-          {positionedCharacters.map((position) => (
-            <LengthFigure
-              key={position.id}
-              {...position}
-              isDraggable={!isRulerEnabled}
-              onPositionChange={onPositionChange}
-            />
-          ))}
-          <svg
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              zIndex: 4,
-              pointerEvents: "none",
-            }}
-          >
-            {rulerPoints.length === 2 && (
-              <line
-                x1={rulerPoints[0].x}
-                y1={rulerPoints[0].y}
-                x2={rulerPoints[1].x}
-                y2={rulerPoints[1].y}
-                stroke="#ff3b30"
-                strokeWidth="2"
-              />
-            )}
-            {rulerPoints.map((point, index) => (
-              <circle
-                key={index}
-                cx={point.x}
-                cy={point.y}
-                r={3}
-                fill="#007aff"
-                stroke="#ffffff"
-                strokeWidth="2"
-              />
-            ))}
-          </svg>
         </Box>
       </Box>
     </>

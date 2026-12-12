@@ -10,14 +10,14 @@ import {theme} from "./theme";
 export function Providers({children}: {children: ReactNode}) {
   const [characters, setCharacters] = useState(() => [newCharacter(), newCharacter()]);
   const [selectedCharacter, setSelectedCharacter] = useState(-1);
-  const [fieldHeightCM, setFieldHeightCM] = useState(250);
+  const [borderHeightCM, setBorderHeightCM] = useState(250);
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <CharactersContext.Provider value={{characters, setCharacters}}>
         <SelectedCharacterContext.Provider value={{selectedCharacter, setSelectedCharacter}}>
-          <FieldContext.Provider value={{...emptyField, fieldHeightCM, setFieldHeightCM}}>
+          <FieldContext.Provider value={{...emptyField, borderHeightCM, setBorderHeightCM}}>
             {children}
           </FieldContext.Provider>
         </SelectedCharacterContext.Provider>

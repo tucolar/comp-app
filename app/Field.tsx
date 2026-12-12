@@ -1,12 +1,13 @@
 "use client";
 
-import {useContext, useRef, useState} from "react";
+import {useCallback, useContext, useEffect, useRef, useState} from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -177,21 +178,25 @@ export function CharacterSettings({
 function FieldImage({
   id,
   x,
+  zoom,
+  borderHeightPx,
   isDraggable,
   onPositionChange,
 }: {
   id: number;
   x: number;
+  zoom: number;
+  borderHeightPx: number;
   isDraggable: boolean;
   onPositionChange: (id: number, x: number) => void;
 }) {
 
-  const {fieldHeightCM, fieldHeight} = useContext(FieldContext)
+  const {fieldScaleHeightCM, fieldHeight} = useContext(FieldContext)
 
   const {characters} = useContext(CharactersContext)
 
   const character = characters[id] || emptyCharacter;
-  const pixelsPerCM = fieldHeight / fieldHeightCM;
+  const pixelsPerCM = fieldHeight / fieldScaleHeightCM;
   const left = (character.fieldXCM ?? x) * pixelsPerCM;
   const dragStart = useRef<{pointerId: number; clientX: number; left: number} | null>(null);
 
@@ -206,7 +211,7 @@ function FieldImage({
   const cropHeightY = Math.max(1, charHeadY - charFeetY);
   const scaleDimension = character.heightScaleAxis === "x" ? cropWidthX : cropHeightY;
 
-  const charHeightPx = (charHeightCM / fieldHeightCM) * fieldHeight;
+  const charHeightPx = charHeightCM * pixelsPerCM;
   const scale = charHeightPx / scaleDimension;
 
 
@@ -214,7 +219,7 @@ function FieldImage({
   const height = imageHeightY * scale; // Height of the image scaled to character's height
   const width = imageHeightX * scale;
 
-  const yOffset = fieldHeight - y - height + (character.fieldYCM ?? 0) * pixelsPerCM;
+  const yOffset = borderHeightPx - y - height + (character.fieldYCM ?? 0) * pixelsPerCM;
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggable) return;
@@ -230,7 +235,7 @@ function FieldImage({
     if (!start || start.pointerId !== event.pointerId) return;
     onPositionChange(
       id,
-      Math.max(0, start.left + event.clientX - start.clientX) / pixelsPerCM,
+      Math.max(0, start.left + (event.clientX - start.clientX) / zoom) / pixelsPerCM,
     );
   };
 
@@ -316,18 +321,68 @@ export function Field() {
     const [line, setLine] = useState<{x: number; y: number}[]>([])
     const [lineLength, setLineLength] = useState(0)
     const [isRulerEnabled, setIsRulerEnabled] = useState(false)
+    const [zoom, setZoom] = useState(1)
+    const [pan, setPan] = useState({x: 0, y: 0})
+    const [isPanning, setIsPanning] = useState(false)
     const rulerStart = useRef<{pointerId: number; point: {x: number; y: number}} | null>(null)
+    const panStart = useRef<{
+      pointerId: number;
+      clientX: number;
+      clientY: number;
+      x: number;
+      y: number;
+    } | null>(null)
+    const fieldViewportRef = useRef<HTMLDivElement>(null)
+    const viewportState = useRef({zoom, pan})
+    useEffect(() => {
+        viewportState.current = {zoom, pan}
+    }, [zoom, pan])
 
 
+    const {
+      borderHeightCM,
+      fieldScaleHeightCM,
+      fieldHeight,
+      fieldFeetY,
+      fieldDistanceCM,
+      setBorderHeightCM,
+    } = useContext(FieldContext)
 
-    const {fieldHeightCM, fieldHeight, fieldFeetY, fieldDistanceCM, setFieldHeightCM} = useContext(FieldContext)
+    const pixelsPerCM = fieldHeight / fieldScaleHeightCM;
+    const pxPer10cm = 10 * pixelsPerCM;
+    const borderHeightPx = borderHeightCM * pixelsPerCM;
+    const viewportHeight = borderHeightPx + fieldFeetY;
+    const rulerPixelsPerCM = pixelsPerCM * zoom;
+    const fieldBottomY = pan.y + borderHeightPx * zoom;
+    const firstHeightLabel = Math.max(
+      0,
+      Math.ceil((fieldBottomY - viewportHeight) / rulerPixelsPerCM / 50) * 50,
+    );
+    const lastHeightLabel = Math.min(
+      borderHeightCM,
+      Math.floor(fieldBottomY / rulerPixelsPerCM / 50) * 50,
+    );
+    const heightRulerLabels = Array.from(
+      {length: Math.max(0, Math.floor((lastHeightLabel - firstHeightLabel) / 50) + 1)},
+      (_, index) => firstHeightLabel + index * 50,
+    );
+    const gridStepPixels = pxPer10cm * zoom;
+    const firstGridLineIndex = Math.floor((fieldBottomY - viewportHeight) / gridStepPixels);
+    const lastGridLineIndex = Math.ceil(fieldBottomY / gridStepPixels);
+    const gridLines = Array.from(
+      {length: Math.max(0, lastGridLineIndex - firstGridLineIndex + 1)},
+      (_, index) => {
+        const heightIndex = firstGridLineIndex + index;
+        return {
+          heightIndex,
+          top: fieldBottomY - heightIndex * gridStepPixels,
+        };
+      },
+    );
 
-    const pxPer10cm = (10 / fieldHeightCM) * fieldHeight;
-    const pxPer100cm = (100 / fieldHeightCM) * fieldHeight;
-
-    const onChangeFieldHeightCM = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const onChangeBorderHeightCM = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = Number(e.target.value);
-        if (Number.isFinite(value) && value > 0) setFieldHeightCM(value);
+        if (Number.isFinite(value) && value > 0) setBorderHeightCM(value);
     }
 
     const onCharacterPositionChange = (id: number, fieldX: number) => {
@@ -339,22 +394,43 @@ export function Field() {
     const getRulerPoint = (e: React.PointerEvent<HTMLDivElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
         return {
-          x: Math.round(e.clientX - rect.left),
-          y: Math.round(e.clientY - rect.top),
+          x: (e.clientX - rect.left - pan.x) / rulerPixelsPerCM,
+          y: (e.clientY - rect.top - pan.y) / rulerPixelsPerCM,
         };
     };
 
     const onPointerDownField = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (!isRulerEnabled || e.button !== 0) return;
+        if (e.button !== 0) return;
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        const point = getRulerPoint(e);
-        rulerStart.current = {pointerId: e.pointerId, point};
-        setLine([point, point]);
-        setLineLength(0);
+        if (isRulerEnabled) {
+            const point = getRulerPoint(e);
+            rulerStart.current = {pointerId: e.pointerId, point};
+            setLine([point, point]);
+            setLineLength(0);
+        } else {
+            panStart.current = {
+              pointerId: e.pointerId,
+              clientX: e.clientX,
+              clientY: e.clientY,
+              x: pan.x,
+              y: pan.y,
+            };
+            setIsPanning(true);
+        }
     };
 
     const onPointerMoveField = (e: React.PointerEvent<HTMLDivElement>) => {
+        const startPan = panStart.current;
+        if (startPan?.pointerId === e.pointerId) {
+            const nextPan = {
+              x: startPan.x + e.clientX - startPan.clientX,
+              y: startPan.y + e.clientY - startPan.clientY,
+            };
+            viewportState.current = {zoom, pan: nextPan};
+            setPan(nextPan);
+            return;
+        }
         const start = rulerStart.current;
         if (!start || start.pointerId !== e.pointerId) return;
         const point = getRulerPoint(e);
@@ -363,16 +439,73 @@ export function Field() {
     };
 
     const stopMeasuring = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (rulerStart.current?.pointerId !== e.pointerId) return;
-        rulerStart.current = null;
+        if (rulerStart.current?.pointerId === e.pointerId) rulerStart.current = null;
+        if (panStart.current?.pointerId === e.pointerId) {
+            panStart.current = null;
+            setIsPanning(false);
+        }
+    };
+
+    const zoomTo = useCallback((requestedZoom: number, x: number, y: number) => {
+        const current = viewportState.current;
+        const nextZoom = Math.max(0.25, Math.min(4, requestedZoom));
+        const zoomRatio = nextZoom / current.zoom;
+        const nextPan = {
+          x: x - (x - current.pan.x) * zoomRatio,
+          y: y - (y - current.pan.y) * zoomRatio,
+        };
+        viewportState.current = {zoom: nextZoom, pan: nextPan};
+        setPan(nextPan);
+        setZoom(nextZoom);
+    }, [setPan, setZoom]);
+
+    useEffect(() => {
+        const viewport = fieldViewportRef.current;
+        if (!viewport) return;
+
+        const onWheel = (event: WheelEvent) => {
+            if (event.target instanceof Element && event.target.closest("[data-map-controls]")) return;
+            event.preventDefault();
+            const rect = viewport.getBoundingClientRect();
+            const pointerX = event.clientX - rect.left;
+            const pointerY = event.clientY - rect.top;
+            const current = viewportState.current;
+            zoomTo(current.zoom * Math.exp(-event.deltaY * 0.001), pointerX, pointerY);
+        };
+
+        viewport.addEventListener("wheel", onWheel, {passive: false});
+        return () => viewport.removeEventListener("wheel", onWheel);
+    }, [zoomTo]);
+
+    const zoomByControl = (factor: number) => {
+        const viewport = fieldViewportRef.current;
+        if (!viewport) return;
+        zoomTo(
+          viewportState.current.zoom * factor,
+          viewport.clientWidth / 2,
+          viewport.clientHeight / 2,
+        );
+    };
+
+    const resetView = () => {
+        const nextPan = {x: 0, y: 0};
+        viewportState.current = {zoom: 1, pan: nextPan};
+        setZoom(1);
+        setPan(nextPan);
     };
 
     return (
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
         <Box
+            ref={fieldViewportRef}
             className="field"
-            sx={{minWidth: 720}}
-            style={{height: `${fieldHeight+fieldFeetY}px`}}
+            style={{
+              height: `${viewportHeight}px`,
+              cursor: isRulerEnabled ? "crosshair" : isPanning ? "grabbing" : "grab",
+            }}
+            title={isRulerEnabled
+              ? "Drag to measure; use the mouse wheel to zoom."
+              : "Drag empty space to pan; use the mouse wheel to zoom."}
             onPointerDown={onPointerDownField}
             onPointerMove={onPointerMoveField}
             onPointerUp={stopMeasuring}
@@ -394,13 +527,14 @@ export function Field() {
                 }}
                 onClick={(event) => event.stopPropagation()}
                 onPointerDown={(event) => event.stopPropagation()}
+                data-map-controls=""
             >
                 <TextField
-                  label="Scale height"
+                  label="Border height"
                   type="number"
                   size="small"
-                  value={fieldHeightCM}
-                  onChange={onChangeFieldHeightCM}
+                  value={borderHeightCM}
+                  onChange={onChangeBorderHeightCM}
                   sx={{width: 132}}
                   slotProps={{
                     input: {endAdornment: <InputAdornment position="end">cm</InputAdornment>},
@@ -410,9 +544,11 @@ export function Field() {
                 <Box sx={{minWidth: 70}}>
                   <Typography variant="caption" color="text.secondary">Distance</Typography>
                   <Typography variant="body2" sx={{fontWeight: 700}}>
-                    {isRulerEnabled && line.length < 2
-                      ? "Drag to measure"
-                      : `${Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm`}
+                    {isRulerEnabled
+                      ? line.length < 2
+                        ? "Drag to measure"
+                        : `${Math.round(lineLength * 10) / 10} cm`
+                      : "Drag field to pan; wheel to zoom"}
                   </Typography>
                 </Box>
                 <FormControlLabel
@@ -432,37 +568,45 @@ export function Field() {
                   sx={{mr: 0}}
                 />
             </Paper>
+            <Paper
+              elevation={2}
+              sx={{
+                position: "absolute",
+                top: "50%",
+                right: 12,
+                zIndex: 100,
+                p: 0.5,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                transform: "translateY(-50%)",
+              }}
+              onClick={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
+              data-map-controls=""
+            >
+              <IconButton size="small" aria-label="Zoom in" onClick={() => zoomByControl(1.2)}>
+                +
+              </IconButton>
+              <Typography variant="caption">{Math.round(zoom * 100)}%</Typography>
+              <IconButton size="small" aria-label="Zoom out" onClick={() => zoomByControl(1 / 1.2)}>
+                -
+              </IconButton>
+              <Button size="small" onClick={resetView}>Reset</Button>
+            </Paper>
 
-            <div className="field-background"
-                style={{ bottom: `${fieldFeetY}px`, height: `${fieldHeight}px`,
-                backgroundImage: `
-                    repeating-linear-gradient(
-                    to top,
-                    transparent 0,
-                    transparent ${pxPer10cm - 1}px,
-                    rgba(0,0,0,0.12) ${pxPer10cm - 1}px,
-                    rgba(0,0,0,0.12) ${pxPer10cm}px
-                    ),
-                    repeating-linear-gradient(
-                    to top,
-                    transparent 0,
-                    transparent ${pxPer100cm - 1}px,
-                    rgba(0,0,0,0.34) ${pxPer100cm - 1}px,
-                    rgba(0,0,0,0.34) ${pxPer100cm}px
-                    )
-                `, }}>
-            </div>
-            <div
-                className="field-background-floor"
-                style={{
-                    height: fieldFeetY
-                }}>
-            </div>
-
+            <Box
+              className="field-map-content"
+              style={{
+                width: "100%",
+                height: `${viewportHeight}px`,
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              }}
+            >
             {
                 characters.map((e, index) => {
 
-                    const x = 5 + fieldDistanceCM * index
+                    const x = 25 + fieldDistanceCM * index
 
                     return (
                         // <CharacterSettings key={index} id={index} />
@@ -470,6 +614,8 @@ export function Field() {
                           key={index}
                           id={index}
                           x={x}
+                          zoom={zoom}
+                          borderHeightPx={borderHeightPx}
                           isDraggable={!isRulerEnabled}
                           onPositionChange={onCharacterPositionChange}
                         />
@@ -490,10 +636,10 @@ export function Field() {
                 }}>
                 { line.length == 2 && (
                             <line 
-                                x1={line[0].x} 
-                                y1={line[0].y} 
-                                x2={line[1].x} 
-                                y2={line[1].y}
+                                x1={line[0].x * pixelsPerCM}
+                                y1={line[0].y * pixelsPerCM}
+                                x2={line[1].x * pixelsPerCM}
+                                y2={line[1].y * pixelsPerCM}
                                 stroke="#ff3b30"
                                 strokeWidth="2"
                             >
@@ -506,8 +652,8 @@ export function Field() {
                 line.map((p, index) => {
                         return (
                                 <circle key={index}
-                                    cx={p.x}
-                                    cy={p.y}
+                                    cx={p.x * pixelsPerCM}
+                                    cy={p.y * pixelsPerCM}
                                     r={3}
                                     fill="#007aff"
                                     stroke="#ffffff"
@@ -518,6 +664,47 @@ export function Field() {
                     })
                 }
             </svg>
+            </Box>
+            <div
+              className="field-ground"
+              style={{
+                top: `${fieldBottomY}px`,
+                height: `${fieldFeetY * zoom}px`,
+              }}
+            />
+            {gridLines.map(({heightIndex, top}) => (
+              <div
+                key={heightIndex}
+                className={`field-grid-line${heightIndex % 10 === 0 ? " field-grid-line-major" : ""}`}
+                style={{top: `${top}px`}}
+              />
+            ))}
+            <div
+              className="field-original-border"
+              style={{
+                left: `${pan.x}px`,
+                top: `${pan.y}px`,
+                width: `${zoom * 100}%`,
+                height: `${borderHeightPx * zoom}px`,
+              }}
+            />
+            <div className="field-height-axis" />
+            {heightRulerLabels.map((heightCM) => (
+              <Box
+                key={heightCM}
+                className="field-height-ruler-mark"
+                style={{
+                  top: `${fieldBottomY - heightCM * rulerPixelsPerCM}px`,
+                }}
+              >
+                <Typography
+                  component="span"
+                  className="field-height-ruler-label"
+                >
+                  {heightCM}
+                </Typography>
+              </Box>
+            ))}
             
         </Box>
       </Box>

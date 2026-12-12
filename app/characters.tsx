@@ -183,22 +183,24 @@ export function reorderCharacters(characters: Character[], fromIndex: number, to
 }
 
 export const emptyField = {
-  fieldHeightCM: 250,
+  borderHeightCM: 250,
+  fieldScaleHeightCM: 250,
   fieldHeight: 500,
   fieldFeetY: 50,
   fieldDistanceCM: 125,
-  setFieldHeightCM: (value: number) => {}
+  setBorderHeightCM: (value: number) => {}
 }
 
 
 export const CharactersContext = createContext<{characters: Character[]; setCharacters: (characters: Character[]) => void}>({characters: [emptyCharacter], setCharacters: () => {}})
 export const FieldContext = createContext<{
-  fieldHeightCM: number;
+  borderHeightCM: number;
+  fieldScaleHeightCM: number;
   fieldHeight: number;
   fieldFeetY: number;
   fieldDistanceCM: number;
-  setFieldHeightCM: (value: number) => void;
-}>({...emptyField, setFieldHeightCM: () => {}})
+  setBorderHeightCM: (value: number) => void;
+}>({...emptyField, setBorderHeightCM: () => {}})
 export const SelectedCharacterContext = createContext<{
   selectedCharacter: number;
   setSelectedCharacter: (value: number) => void;
