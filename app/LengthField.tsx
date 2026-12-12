@@ -77,7 +77,11 @@ function LengthFigure({
       onPointerMove={onPointerMove}
       onPointerUp={stopDragging}
       onPointerCancel={stopDragging}
-      style={{left: `${left}px`, top: `${top}px`}}
+      style={{
+        left: `${left}px`,
+        top: `${top}px`,
+        cursor: isDraggable ? "grab" : "default",
+      }}
     >
       <img
         src={character.lengthImageUrl}
@@ -115,6 +119,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
   const {fieldHeight} = useContext(FieldContext);
   const [rulerPoints, setRulerPoints] = useState<{x: number; y: number}[]>([]);
   const [isRulerEnabled, setIsRulerEnabled] = useState(false);
+  const rulerStart = useRef<{pointerId: number; point: {x: number; y: number}} | null>(null);
   const rulerWidth = 720;
   const rulerStartX = 112;
   const fieldWidth = rulerStartX + rulerWidth + 96;
@@ -168,14 +173,33 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
     if (Number.isFinite(value) && value > 0) setScaleLengthCM(value);
   };
 
-  const onClickField = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!isRulerEnabled) return;
+  const getRulerPoint = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const point = {
+    return {
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
     };
-    setRulerPoints((points) => points.length > 1 ? [point] : [...points, point]);
+  };
+
+  const onPointerDownField = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isRulerEnabled || event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = getRulerPoint(event);
+    rulerStart.current = {pointerId: event.pointerId, point};
+    setRulerPoints([point, point]);
+  };
+
+  const onPointerMoveField = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = rulerStart.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const point = getRulerPoint(event);
+    setRulerPoints([start.point, point]);
+  };
+
+  const stopMeasuring = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (rulerStart.current?.pointerId !== event.pointerId) return;
+    rulerStart.current = null;
   };
 
   const measuredLengthCM = rulerPoints.length === 2
@@ -205,7 +229,10 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
         <Box
           className="length-field"
-          onClick={onClickField}
+          onPointerDown={onPointerDownField}
+          onPointerMove={onPointerMoveField}
+          onPointerUp={stopMeasuring}
+          onPointerCancel={stopMeasuring}
           style={{
             width: `${fieldWidth}px`,
             height: `${fieldHeightPx}px`,
@@ -243,6 +270,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
               borderColor: "divider",
             }}
             onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
           >
             <TextField
               label="Ruler length"
@@ -262,7 +290,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
                 {isRulerEnabled
                   ? rulerPoints.length === 2
                     ? `${Math.round(measuredLengthCM * 10) / 10} cm`
-                    : "Click twice to measure"
+                    : "Drag to measure"
                   : "Drag figures to arrange"}
               </Typography>
             </Box>
@@ -274,6 +302,7 @@ export function LengthField({scaleLengthCM, setScaleLengthCM}: LengthFieldProps)
                   onChange={(event) => {
                     setIsRulerEnabled(event.target.checked);
                     setRulerPoints([]);
+                    rulerStart.current = null;
                   }}
                 />
               }

@@ -255,6 +255,7 @@ function FieldImage({
                 position: 'absolute',
                 left: `${left}px`,
                 top: `${yOffset}px`,
+                cursor: isDraggable ? "grab" : "default",
             }}
         >
         <img
@@ -311,6 +312,7 @@ export function Field() {
     const [line, setLine] = useState<{x: number; y: number}[]>([])
     const [lineLength, setLineLength] = useState(0)
     const [isRulerEnabled, setIsRulerEnabled] = useState(false)
+    const rulerStart = useRef<{pointerId: number; point: {x: number; y: number}} | null>(null)
 
 
 
@@ -330,24 +332,36 @@ export function Field() {
         setCharacters(nextCharacters);
     };
 
-    const onClickField = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!isRulerEnabled) return;
+    const getRulerPoint = (e: React.PointerEvent<HTMLDivElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
+        return {
+          x: Math.round(e.clientX - rect.left),
+          y: Math.round(e.clientY - rect.top),
+        };
+    };
 
-        // Координаты клика в пикселях от левого верхнего угла картинки
-        const x = Math.round(e.clientX - rect.left);
-        const y = Math.round(e.clientY - rect.top);
+    const onPointerDownField = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isRulerEnabled || e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const point = getRulerPoint(e);
+        rulerStart.current = {pointerId: e.pointerId, point};
+        setLine([point, point]);
+        setLineLength(0);
+    };
 
-        if (line.length > 1) {
-          setLine([]);
-          setLineLength(0);
-        } else {
-          setLine([...line, {x, y}]);
-          if (line.length > 0) {
-            setLineLength(getDistance(line[0], {x, y}));
-          }
-        }
-    }
+    const onPointerMoveField = (e: React.PointerEvent<HTMLDivElement>) => {
+        const start = rulerStart.current;
+        if (!start || start.pointerId !== e.pointerId) return;
+        const point = getRulerPoint(e);
+        setLine([start.point, point]);
+        setLineLength(getDistance(start.point, point));
+    };
+
+    const stopMeasuring = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (rulerStart.current?.pointerId !== e.pointerId) return;
+        rulerStart.current = null;
+    };
 
     return (
       <Box sx={{overflowX: "auto", borderRadius: 2}}>
@@ -355,7 +369,10 @@ export function Field() {
             className="field"
             sx={{minWidth: 720}}
             style={{height: `${fieldHeight+fieldFeetY}px`}}
-            onClick={onClickField}
+            onPointerDown={onPointerDownField}
+            onPointerMove={onPointerMoveField}
+            onPointerUp={stopMeasuring}
+            onPointerCancel={stopMeasuring}
         >
             <Paper
                 elevation={2}
@@ -372,6 +389,7 @@ export function Field() {
                   borderColor: "divider",
                 }}
                 onClick={(event) => event.stopPropagation()}
+                onPointerDown={(event) => event.stopPropagation()}
             >
                 <TextField
                   label="Scale height"
@@ -389,7 +407,7 @@ export function Field() {
                   <Typography variant="caption" color="text.secondary">Distance</Typography>
                   <Typography variant="body2" sx={{fontWeight: 700}}>
                     {isRulerEnabled && line.length < 2
-                      ? "Click twice to measure"
+                      ? "Drag to measure"
                       : `${Math.round(lineLength / fieldHeight * fieldHeightCM*10)/10} cm`}
                   </Typography>
                 </Box>
@@ -402,6 +420,7 @@ export function Field() {
                         setIsRulerEnabled(event.target.checked);
                         setLine([]);
                         setLineLength(0);
+                        rulerStart.current = null;
                       }}
                     />
                   }
